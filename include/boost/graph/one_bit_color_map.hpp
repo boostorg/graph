@@ -17,9 +17,7 @@
 #include <boost/property_map/property_map.hpp>
 #include <boost/graph/properties.hpp>
 #include <memory>
-#include <boost/config.hpp>
 #include <boost/assert.hpp>
-#include <algorithm>
 #include <limits>
 
 namespace boost
@@ -40,8 +38,8 @@ template <> struct color_traits< one_bit_color_type >
 
 template < typename IndexMap = identity_property_map > struct one_bit_color_map
 {
-    BOOST_STATIC_CONSTANT(
-        int, bits_per_char = std::numeric_limits< unsigned char >::digits);
+    static constexpr int bits_per_char = std::numeric_limits< unsigned char >::digits;
+
     std::size_t n;
     IndexMap index;
     // todo : C++17: replace with std::shared_ptr<T[]>
@@ -66,8 +64,9 @@ template < typename IndexMap >
 inline one_bit_color_type get(const one_bit_color_map< IndexMap >& pm,
     typename property_traits< IndexMap >::key_type key)
 {
-    BOOST_STATIC_CONSTANT(
-        int, bits_per_char = one_bit_color_map< IndexMap >::bits_per_char);
+
+    constexpr auto bits_per_char = one_bit_color_map< IndexMap >::bits_per_char;
+
     typename property_traits< IndexMap >::value_type i = get(pm.index, key);
     BOOST_ASSERT((std::size_t)i < pm.n);
     return one_bit_color_type(
@@ -79,8 +78,8 @@ inline void put(const one_bit_color_map< IndexMap >& pm,
     typename property_traits< IndexMap >::key_type key,
     one_bit_color_type value)
 {
-    BOOST_STATIC_CONSTANT(
-        int, bits_per_char = one_bit_color_map< IndexMap >::bits_per_char);
+    constexpr auto bits_per_char = one_bit_color_map< IndexMap >::bits_per_char;
+    
     typename property_traits< IndexMap >::value_type i = get(pm.index, key);
     BOOST_ASSERT((std::size_t)i < pm.n);
     BOOST_ASSERT(value >= 0 && value < 2);
