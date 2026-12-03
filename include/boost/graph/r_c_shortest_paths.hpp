@@ -584,21 +584,10 @@ void r_c_shortest_paths(const Graph& g, const VertexIndexMap& vertex_index_map,
     const ResourceContainer& rc, const ResourceExtensionFunction& ref,
     const DominanceFunction& dominance)
 {
-    // each inner vector corresponds to a pareto-optimal path
-    std::vector<
-        std::vector< typename graph_traits< Graph >::edge_descriptor > >
-        pareto_optimal_solutions;
-    std::vector< ResourceContainer > pareto_optimal_resource_containers;
-    r_c_shortest_paths_dispatch(g, vertex_index_map, s, t,
-        pareto_optimal_solutions, pareto_optimal_resource_containers, false, rc,
+    r_c_shortest_paths(g, vertex_index_map, s, t,
+        pareto_optimal_solution, pareto_optimal_resource_container, rc,
         ref, dominance, default_r_c_shortest_paths_allocator(),
         default_r_c_shortest_paths_visitor());
-    if (!pareto_optimal_solutions.empty())
-    {
-        pareto_optimal_solution = pareto_optimal_solutions[0];
-        pareto_optimal_resource_container
-            = pareto_optimal_resource_containers[0];
-    }
 }
 
 // ---------------------------- Old r_c_shortest_paths functions
