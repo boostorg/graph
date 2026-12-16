@@ -1,0 +1,217 @@
+//=======================================================================
+// Copyright 2026 Arnaud Becheler
+//
+// Distributed under the Boost Software License, Version 1.0.
+// (See accompanying file LICENSE_1_0.txt or copy at
+// http://www.boost.org/LICENSE_1_0.txt)
+//=======================================================================
+
+#include <cstddef>
+#include <vector>
+
+#include <boost/core/lightweight_test.hpp>
+#include <boost/graph/adjacency_list.hpp>
+#include <boost/graph/properties.hpp>
+#include <boost/graph/sloan_ordering.hpp>
+#include <boost/range/iterator_range_core.hpp>
+
+namespace
+{
+
+using Graph = boost::adjacency_list< boost::vecS, boost::vecS,
+    boost::undirectedS,
+    boost::property< boost::vertex_color_t, boost::default_color_type,
+        boost::property< boost::vertex_degree_t, int,
+            boost::property< boost::vertex_priority_t, double > > > >;
+using Vertex = boost::graph_traits< Graph >::vertex_descriptor;
+
+// The Sloan functions read the degree map, they do not fill it.
+void fill_degree_map(Graph& g)
+{
+    auto deg = get(boost::vertex_degree, g);
+    for (auto v : boost::make_iterator_range(vertices(g)))
+    {
+        put(deg, v, static_cast< int >(degree(v, g)));
+    }
+}
+
+// 0 - 1 - 2 - ... - (n-1)
+Graph make_path(std::size_t n)
+{
+    Graph g(n);
+    for (std::size_t i = 0; i + 1 < n; ++i)
+    {
+        add_edge(i, i + 1, g);
+    }
+    fill_degree_map(g);
+    return g;
+}
+
+// Vertex 0 is the center, vertices 1 .. n_leaves are the leaves.
+Graph make_star(std::size_t n_leaves)
+{
+    Graph g(n_leaves + 1);
+    for (std::size_t i = 1; i <= n_leaves; ++i)
+    {
+        add_edge(0, i, g);
+    }
+    fill_degree_map(g);
+    return g;
+}
+
+// The graph used by example/sloan_ordering.cpp.
+Graph make_example_graph()
+{
+    using Pair = std::pair< std::size_t, std::size_t >;
+    const Pair edges[] = { Pair(0, 3), Pair(0, 5), Pair(1, 2), Pair(1, 4),
+        Pair(1, 6), Pair(1, 9), Pair(2, 3), Pair(2, 4), Pair(3, 5), Pair(3, 8),
+        Pair(4, 6), Pair(5, 6), Pair(5, 7), Pair(6, 7) };
+
+    Graph g(10);
+    for (const Pair& e : edges)
+    {
+        add_edge(e.first, e.second, g);
+    }
+    fill_degree_map(g);
+    return g;
+}
+
+void check_is_permutation(const std::vector< Vertex >& order, const Graph& g)
+{
+    const std::size_t n = num_vertices(g);
+    BOOST_TEST_EQ(order.size(), n);
+    std::vector< bool > seen(n, false);
+    for (Vertex v : order)
+    {
+        if (BOOST_TEST(v < n))
+        {
+            BOOST_TEST(!seen[v]);
+            seen[v] = true;
+        }
+    }
+}
+
+// On a path, the deepest level of every rooted level structure is an
+// endpoint, so the start and end vertices are the two endpoints.
+void test_start_end_vertices_on_path()
+{
+    Graph g = make_path(5);
+
+    Vertex s = 2;
+    const Vertex e = boost::sloan_start_end_vertices(
+        g, s, get(boost::vertex_color, g), get(boost::vertex_degree, g));
+
+    BOOST_TEST_EQ(s, 0u);
+    BOOST_TEST_EQ(e, 4u);
+}
+
+// On a star, the start vertex moves away from the center (vertex 0, the
+// largest degree) to the first leaf, and the end vertex is another leaf.
+void test_start_end_vertices_on_star()
+{
+    Graph g = make_star(4);
+
+    Vertex s = 0;
+    const Vertex e = boost::sloan_start_end_vertices(
+        g, s, get(boost::vertex_color, g), get(boost::vertex_degree, g));
+
+    BOOST_TEST_EQ(s, 1u);
+    BOOST_TEST_EQ(e, 2u);
+}
+
+// On a cycle every vertex has the maximum degree, including the one in the
+// deepest level of the rooted level structure.
+void test_start_end_vertices_on_cycle()
+{
+    Graph g = make_path(6);
+    add_edge(5, 0, g);
+    fill_degree_map(g);
+
+    Vertex s = 0;
+    const Vertex e = boost::sloan_start_end_vertices(
+        g, s, get(boost::vertex_color, g), get(boost::vertex_degree, g));
+
+    BOOST_TEST_EQ(s, 0u);
+    BOOST_TEST_EQ(e, 3u);
+}
+
+// With an explicit start and end vertex, the ordering is a permutation of
+// the vertices that begins at the start vertex.
+void test_ordering_with_given_start_and_end()
+{
+    Graph g = make_example_graph();
+    const Vertex s = 0;
+    const Vertex e = 8;
+
+    std::vector< Vertex > order(num_vertices(g));
+    const auto last = boost::sloan_ordering(g, s, e, order.begin(),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g));
+
+    BOOST_TEST(last == order.end());
+    check_is_permutation(order, g);
+    BOOST_TEST_EQ(order.front(), s);
+}
+
+// Same, with the weights of the priority function given explicitly.
+void test_ordering_with_given_start_end_and_weights()
+{
+    Graph g = make_example_graph();
+    const Vertex s = 0;
+    const Vertex e = 8;
+
+    std::vector< Vertex > order(num_vertices(g));
+    const auto last = boost::sloan_ordering(g, s, e, order.begin(),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g), 1, 8);
+
+    BOOST_TEST(last == order.end());
+    check_is_permutation(order, g);
+    BOOST_TEST_EQ(order.front(), s);
+}
+
+// Without a start vertex, the algorithm picks one itself. On a path the
+// result is the path order, from one endpoint to the other.
+void test_ordering_without_start_on_path()
+{
+    Graph g = make_path(5);
+
+    std::vector< Vertex > order(num_vertices(g));
+    const auto last = boost::sloan_ordering(g, order.begin(),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g));
+
+    BOOST_TEST(last == order.end());
+    const std::vector< Vertex > expected = { 0, 1, 2, 3, 4 };
+    BOOST_TEST_ALL_EQ(
+        order.begin(), order.end(), expected.begin(), expected.end());
+}
+
+// Same, with the weights of the priority function given explicitly.
+void test_ordering_without_start_with_weights_on_star()
+{
+    Graph g = make_star(4);
+
+    std::vector< Vertex > order(num_vertices(g));
+    const auto last = boost::sloan_ordering(g, order.begin(),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g), 1, 2);
+
+    BOOST_TEST(last == order.end());
+    check_is_permutation(order, g);
+    BOOST_TEST_EQ(order.front(), 1u);
+}
+
+} // namespace
+
+int main()
+{
+    test_start_end_vertices_on_path();
+    test_start_end_vertices_on_star();
+    test_start_end_vertices_on_cycle();
+    test_ordering_with_given_start_and_end();
+    test_ordering_with_given_start_end_and_weights();
+    test_ordering_without_start_on_path();
+    test_ordering_without_start_with_weights_on_star();
+    return boost::report_errors();
+}
