@@ -119,6 +119,22 @@ void test_start_end_vertices_on_star()
     BOOST_TEST_EQ(e, 2u);
 }
 
+// On a cycle every vertex has the maximum degree, including the one in the
+// deepest level of the rooted level structure.
+void test_start_end_vertices_on_cycle()
+{
+    Graph g = make_path(6);
+    add_edge(5, 0, g);
+    fill_degree_map(g);
+
+    Vertex s = 0;
+    const Vertex e = boost::sloan_start_end_vertices(
+        g, s, get(boost::vertex_color, g), get(boost::vertex_degree, g));
+
+    BOOST_TEST_EQ(s, 0u);
+    BOOST_TEST_EQ(e, 3u);
+}
+
 // With an explicit start and end vertex, the ordering is a permutation of
 // the vertices that begins at the start vertex.
 void test_ordering_with_given_start_and_end()
@@ -192,6 +208,7 @@ int main()
 {
     test_start_end_vertices_on_path();
     test_start_end_vertices_on_star();
+    test_start_end_vertices_on_cycle();
     test_ordering_with_given_start_and_end();
     test_ordering_with_given_start_end_and_weights();
     test_ordering_without_start_on_path();
