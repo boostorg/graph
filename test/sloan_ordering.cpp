@@ -135,6 +135,57 @@ void test_start_end_vertices_on_cycle()
     BOOST_TEST_EQ(e, 3u);
 }
 
+// The color map given by the caller is the one the breadth-first searches
+// work on: every vertex of a connected graph is left black.
+void test_start_end_vertices_uses_given_color_map()
+{
+    Graph g = make_path(5);
+    auto color = get(boost::vertex_color, g);
+    for (auto v : boost::make_iterator_range(vertices(g)))
+    {
+        put(color, v, boost::red_color);
+    }
+
+    Vertex s = 0;
+    boost::sloan_start_end_vertices(
+        g, s, color, get(boost::vertex_degree, g));
+
+    for (auto v : boost::make_iterator_range(vertices(g)))
+    {
+        BOOST_TEST(get(color, v) == boost::black_color);
+    }
+}
+
+// The depth of a rooted level structure is a number of vertices: it can
+// exceed what the degree type holds. Here the depth is 256 and the degrees
+// are stored in an unsigned char.
+void test_start_end_vertices_with_narrow_degree_type()
+{
+    using NarrowGraph = boost::adjacency_list< boost::vecS, boost::vecS,
+        boost::undirectedS,
+        boost::property< boost::vertex_color_t, boost::default_color_type,
+            boost::property< boost::vertex_degree_t, unsigned char > > >;
+
+    const std::size_t n = 257;
+    NarrowGraph g(n);
+    for (std::size_t i = 0; i + 1 < n; ++i)
+    {
+        add_edge(i, i + 1, g);
+    }
+    auto deg = get(boost::vertex_degree, g);
+    for (auto v : boost::make_iterator_range(vertices(g)))
+    {
+        put(deg, v, static_cast< unsigned char >(degree(v, g)));
+    }
+
+    boost::graph_traits< NarrowGraph >::vertex_descriptor s = 0;
+    const auto e = boost::sloan_start_end_vertices(
+        g, s, get(boost::vertex_color, g), deg);
+
+    BOOST_TEST_EQ(s, 0u);
+    BOOST_TEST_EQ(e, n - 1);
+}
+
 // With an explicit start and end vertex, the ordering is a permutation of
 // the vertices that begins at the start vertex.
 void test_ordering_with_given_start_and_end()
@@ -209,6 +260,8 @@ int main()
     test_start_end_vertices_on_path();
     test_start_end_vertices_on_star();
     test_start_end_vertices_on_cycle();
+    test_start_end_vertices_uses_given_color_map();
+    test_start_end_vertices_with_narrow_degree_type();
     test_ordering_with_given_start_and_end();
     test_ordering_with_given_start_end_and_weights();
     test_ordering_without_start_on_path();

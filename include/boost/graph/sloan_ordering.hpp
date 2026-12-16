@@ -116,7 +116,9 @@ typename graph_traits< Graph >::vertex_descriptor sloan_start_end_vertices(
     Vertex e = s;
     Vertex i;
     Degree my_degree = get(degree, s);
-    Degree dummy, h_i, h_s, w_i, w_e;
+    Degree dummy;
+    // depths and widths of a rooted level structure are vertex counts
+    size_type h_i, h_s, w_i, w_e;
     bool new_start = true;
     Degree maximum_degree = 0;
 
@@ -174,7 +176,8 @@ typename graph_traits< Graph >::vertex_descriptor sloan_start_end_vertices(
         // generating the RLS (rooted level structure)
         breadth_first_search(G, s,
             visitor(
-                make_bfs_visitor(record_distances(dist_pmap, on_tree_edge()))));
+                make_bfs_visitor(record_distances(dist_pmap, on_tree_edge())))
+                .color_map(color));
 
         // end 2
 
@@ -202,7 +205,7 @@ typename graph_traits< Graph >::vertex_descriptor sloan_start_end_vertices(
 
         // step 5
         // Initializing w
-        w_e = (std::numeric_limits< Degree >::max)();
+        w_e = (std::numeric_limits< size_type >::max)();
         // end 5
 
         // step 6
@@ -223,7 +226,8 @@ typename graph_traits< Graph >::vertex_descriptor sloan_start_end_vertices(
 
             breadth_first_search(G, i,
                 boost::visitor(make_bfs_visitor(
-                    record_distances(dist_pmap, on_tree_edge()))));
+                                   record_distances(dist_pmap, on_tree_edge())))
+                    .color_map(color));
 
             // Calculating depth and width of the rooted level
             h_i = RLS_depth(dist);
@@ -285,7 +289,8 @@ OutputIterator sloan_ordering(Graph& g,
         dist_pmap(dist.begin(), get(vertex_index, g));
 
     breadth_first_search(g, e,
-        visitor(make_bfs_visitor(record_distances(dist_pmap, on_tree_edge()))));
+        visitor(make_bfs_visitor(record_distances(dist_pmap, on_tree_edge())))
+            .color_map(color));
 
     // Creating a property_map for the indices of a vertex
     typename property_map< Graph, vertex_index_t >::type index_map
