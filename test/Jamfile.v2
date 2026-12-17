@@ -133,6 +133,11 @@ alias graph_test_regular :
     [ run min_degree_empty.cpp ]
     [ run cuthill_mckee_ordering.cpp ]
     [ run king_ordering.cpp ]
+    # Standard library bounds checks on, so that an out-of-range container
+    # access aborts the test (libstdc++ and libc++).
+    [ run sloan_ordering.cpp : : :
+        <define>_GLIBCXX_ASSERTIONS
+        <define>_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST ]
     [ run matching_test.cpp ]
     [ run weighted_matching_test.cpp : $(WEIGHTED_MATCHING_INPUT_FILE) ]
     [ run weighted_matching_test2.cpp ]
