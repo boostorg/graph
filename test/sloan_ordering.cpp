@@ -7,6 +7,9 @@
 //=======================================================================
 
 #include <cstddef>
+#include <initializer_list>
+#include <iterator>
+#include <utility>
 #include <vector>
 
 #include <boost/core/lightweight_test.hpp>
@@ -74,6 +77,45 @@ Graph make_example_graph()
     }
     fill_degree_map(g);
     return g;
+}
+
+// A graph with n vertices and the given edges, which need not be connected.
+Graph make_graph(std::size_t n,
+    std::initializer_list< std::pair< std::size_t, std::size_t > > edges)
+{
+    Graph g(n);
+    for (const auto& e : edges)
+    {
+        add_edge(e.first, e.second, g);
+    }
+    fill_degree_map(g);
+    return g;
+}
+
+// Two disjoint paths: 0 - 1 - 2 and 3 - 4.
+Graph make_two_paths()
+{
+    return make_graph(5, { { 0, 1 }, { 1, 2 }, { 3, 4 } });
+}
+
+// The output holds each vertex of the component {0, 1, 2} exactly once, and
+// nothing else.
+void check_is_first_path(const std::vector< Vertex >& order)
+{
+    BOOST_TEST_EQ(order.size(), 3u);
+    std::vector< int > count(5, 0);
+    for (Vertex v : order)
+    {
+        if (BOOST_TEST(v < 5u))
+        {
+            ++count[v];
+        }
+    }
+    BOOST_TEST_EQ(count[0], 1);
+    BOOST_TEST_EQ(count[1], 1);
+    BOOST_TEST_EQ(count[2], 1);
+    BOOST_TEST_EQ(count[3], 0);
+    BOOST_TEST_EQ(count[4], 0);
 }
 
 void check_is_permutation(const std::vector< Vertex >& order, const Graph& g)
@@ -156,6 +198,35 @@ void test_start_end_vertices_uses_given_color_map()
     }
 }
 
+// On a disconnected graph the start vertex is first the vertex of smallest
+// degree (the isolated vertex 3), then moves to a vertex of the component
+// whose rooted level structure is deeper. The color map is reset by the
+// breadth-first searches, so its initial content does not matter.
+void test_start_end_vertices_on_disconnected_graph()
+{
+    // 0 - 1, 0 - 2, and 3 isolated.
+    Graph g = make_graph(4, { { 0, 1 }, { 0, 2 } });
+    auto color = get(boost::vertex_color, g);
+
+    // Color map left as constructed.
+    Vertex s = 0;
+    Vertex e = boost::sloan_start_end_vertices(
+        g, s, color, get(boost::vertex_degree, g));
+    BOOST_TEST_EQ(s, 1u);
+    BOOST_TEST_EQ(e, 2u);
+
+    // Color map filled with black and gray values.
+    for (auto v : boost::make_iterator_range(vertices(g)))
+    {
+        put(color, v, v % 2 == 0 ? boost::black_color : boost::gray_color);
+    }
+    s = 0;
+    e = boost::sloan_start_end_vertices(
+        g, s, color, get(boost::vertex_degree, g));
+    BOOST_TEST_EQ(s, 1u);
+    BOOST_TEST_EQ(e, 2u);
+}
+
 // The depth of a rooted level structure is a number of vertices: it can
 // exceed what the degree type holds. Here the depth is 256 and the degrees
 // are stored in an unsigned char.
@@ -221,6 +292,41 @@ void test_ordering_with_given_start_end_and_weights()
     BOOST_TEST_EQ(order.front(), s);
 }
 
+// With an explicit start and end vertex on a disconnected graph, only the
+// component containing them is ordered.
+void test_ordering_with_given_start_and_end_on_disconnected_graph()
+{
+    Graph g = make_two_paths();
+
+    std::vector< Vertex > order;
+    boost::sloan_ordering(g, Vertex(0), Vertex(2), std::back_inserter(order),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g));
+
+    check_is_first_path(order);
+    if (!order.empty())
+    {
+        BOOST_TEST_EQ(order.front(), 0u);
+    }
+}
+
+// Same, with the weights of the priority function given explicitly.
+void test_ordering_with_given_start_end_and_weights_on_disconnected_graph()
+{
+    Graph g = make_two_paths();
+
+    std::vector< Vertex > order;
+    boost::sloan_ordering(g, Vertex(0), Vertex(2), std::back_inserter(order),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g), 1, 8);
+
+    check_is_first_path(order);
+    if (!order.empty())
+    {
+        BOOST_TEST_EQ(order.front(), 0u);
+    }
+}
+
 // Without a start vertex, the algorithm picks one itself. On a path the
 // result is the path order, from one endpoint to the other.
 void test_ordering_without_start_on_path()
@@ -261,9 +367,12 @@ int main()
     test_start_end_vertices_on_star();
     test_start_end_vertices_on_cycle();
     test_start_end_vertices_uses_given_color_map();
+    test_start_end_vertices_on_disconnected_graph();
     test_start_end_vertices_with_narrow_degree_type();
     test_ordering_with_given_start_and_end();
     test_ordering_with_given_start_end_and_weights();
+    test_ordering_with_given_start_and_end_on_disconnected_graph();
+    test_ordering_with_given_start_end_and_weights_on_disconnected_graph();
     test_ordering_without_start_on_path();
     test_ordering_without_start_with_weights_on_star();
     return boost::report_errors();
