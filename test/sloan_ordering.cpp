@@ -359,6 +359,61 @@ void test_ordering_without_start_with_weights_on_star()
     BOOST_TEST_EQ(order.front(), 1u);
 }
 
+// Runs the overload without a start vertex and with the default weights.
+std::vector< Vertex > order_without_start(Graph& g)
+{
+    std::vector< Vertex > order;
+    boost::sloan_ordering(g, std::back_inserter(order),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g));
+    return order;
+}
+
+// Runs the overload without a start vertex and with the given weights.
+std::vector< Vertex > order_without_start_with_weights(Graph& g, int w1, int w2)
+{
+    std::vector< Vertex > order;
+    boost::sloan_ordering(g, std::back_inserter(order),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g), w1, w2);
+    return order;
+}
+
+// Without a start vertex, every vertex of a disconnected graph is ordered,
+// including the isolated vertex 3 (the graph of issue #221).
+void test_ordering_without_start_on_graph_with_isolated_vertex()
+{
+    Graph g = make_graph(4, { { 0, 1 }, { 0, 2 } });
+
+    check_is_permutation(order_without_start(g), g);
+    check_is_permutation(order_without_start_with_weights(g, 1, 8), g);
+}
+
+// Same, on a single edge 0 - 1 with the two isolated vertices 2 and 3.
+void test_ordering_without_start_on_graph_with_two_isolated_vertices()
+{
+    Graph g = make_graph(4, { { 0, 1 } });
+
+    check_is_permutation(order_without_start(g), g);
+}
+
+// Same, on two disjoint paths: both of them are ordered.
+void test_ordering_without_start_on_two_paths()
+{
+    Graph g = make_two_paths();
+
+    check_is_permutation(order_without_start(g), g);
+    check_is_permutation(order_without_start_with_weights(g, 1, 8), g);
+}
+
+// Same, on a graph made only of isolated vertices.
+void test_ordering_without_start_on_isolated_vertices()
+{
+    Graph g = make_graph(3, {});
+
+    check_is_permutation(order_without_start(g), g);
+}
+
 } // namespace
 
 int main()
@@ -375,5 +430,9 @@ int main()
     test_ordering_with_given_start_end_and_weights_on_disconnected_graph();
     test_ordering_without_start_on_path();
     test_ordering_without_start_with_weights_on_star();
+    test_ordering_without_start_on_graph_with_isolated_vertex();
+    test_ordering_without_start_on_graph_with_two_isolated_vertices();
+    test_ordering_without_start_on_two_paths();
+    test_ordering_without_start_on_isolated_vertices();
     return boost::report_errors();
 }
