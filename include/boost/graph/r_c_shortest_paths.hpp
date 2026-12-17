@@ -8,7 +8,6 @@
 #ifndef BOOST_GRAPH_R_C_SHORTEST_PATHS_HPP
 #define BOOST_GRAPH_R_C_SHORTEST_PATHS_HPP
 
-#include <boost/range/iterator_range_core.hpp>
 #include <queue>
 #include <vector>
 #include <list>
