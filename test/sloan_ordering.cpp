@@ -6,6 +6,7 @@
 // http://www.boost.org/LICENSE_1_0.txt)
 //=======================================================================
 
+#include <algorithm>
 #include <cstddef>
 #include <initializer_list>
 #include <iterator>
@@ -414,6 +415,93 @@ void test_ordering_without_start_on_isolated_vertices()
     check_is_permutation(order_without_start(g), g);
 }
 
+// On the graph of issue #221, the component {0, 1, 2} is ordered from its
+// start vertex 1 to its end vertex 2, then the isolated vertex 3 follows.
+void test_ordering_without_start_on_graph_with_isolated_vertex_order()
+{
+    Graph g = make_graph(4, { { 0, 1 }, { 0, 2 } });
+
+    const std::vector< Vertex > order = order_without_start(g);
+    const std::vector< Vertex > expected = { 1, 0, 2, 3 };
+    BOOST_TEST_ALL_EQ(
+        order.begin(), order.end(), expected.begin(), expected.end());
+}
+
+// Each component is written in one block, the component of the first vertex
+// first.
+void test_ordering_without_start_on_two_paths_order()
+{
+    Graph g = make_two_paths();
+
+    const std::vector< Vertex > order = order_without_start(g);
+    if (BOOST_TEST_EQ(order.size(), 5u))
+    {
+        check_is_first_path(
+            std::vector< Vertex >(order.begin(), order.begin() + 3));
+        std::vector< Vertex > tail(order.begin() + 3, order.end());
+        std::sort(tail.begin(), tail.end());
+        const std::vector< Vertex > expected_tail = { 3, 4 };
+        BOOST_TEST_ALL_EQ(tail.begin(), tail.end(), expected_tail.begin(),
+            expected_tail.end());
+    }
+}
+
+// On a graph without vertices nothing is written, and the output iterator is
+// returned as given.
+void test_ordering_without_start_on_empty_graph()
+{
+    Graph g;
+
+    std::vector< Vertex > order(1, 42);
+    const auto last = boost::sloan_ordering(g, order.begin(),
+        get(boost::vertex_color, g), get(boost::vertex_degree, g),
+        get(boost::vertex_priority, g));
+
+    BOOST_TEST(last == order.begin());
+    BOOST_TEST_EQ(order.front(), 42u);
+    BOOST_TEST(order_without_start(g).empty());
+}
+
+// On a directed graph the overloads without a start vertex keep ordering only
+// the component of the start vertex they choose, so the output never holds
+// more vertices than the graph. With the one-way edge 1 -> 0 it is 1, 0.
+void test_ordering_without_start_on_directed_graph()
+{
+    using DirectedGraph = boost::adjacency_list< boost::vecS, boost::vecS,
+        boost::directedS,
+        boost::property< boost::vertex_color_t, boost::default_color_type,
+            boost::property< boost::vertex_degree_t, int,
+                boost::property< boost::vertex_priority_t, double > > > >;
+    using DirectedVertex
+        = boost::graph_traits< DirectedGraph >::vertex_descriptor;
+
+    DirectedGraph g(2);
+    add_edge(1, 0, g);
+    auto deg = get(boost::vertex_degree, g);
+    for (auto v : boost::make_iterator_range(vertices(g)))
+    {
+        put(deg, v, static_cast< int >(out_degree(v, g)));
+    }
+
+    std::vector< DirectedVertex > order;
+    boost::sloan_ordering(g, std::back_inserter(order),
+        get(boost::vertex_color, g), deg, get(boost::vertex_priority, g));
+
+    BOOST_TEST(order.size() <= num_vertices(g));
+    std::vector< bool > seen(num_vertices(g), false);
+    for (DirectedVertex v : order)
+    {
+        if (BOOST_TEST(v < num_vertices(g)))
+        {
+            BOOST_TEST(!seen[v]);
+            seen[v] = true;
+        }
+    }
+    const std::vector< DirectedVertex > expected = { 1, 0 };
+    BOOST_TEST_ALL_EQ(
+        order.begin(), order.end(), expected.begin(), expected.end());
+}
+
 } // namespace
 
 int main()
@@ -434,5 +522,9 @@ int main()
     test_ordering_without_start_on_graph_with_two_isolated_vertices();
     test_ordering_without_start_on_two_paths();
     test_ordering_without_start_on_isolated_vertices();
+    test_ordering_without_start_on_graph_with_isolated_vertex_order();
+    test_ordering_without_start_on_two_paths_order();
+    test_ordering_without_start_on_empty_graph();
+    test_ordering_without_start_on_directed_graph();
     return boost::report_errors();
 }
