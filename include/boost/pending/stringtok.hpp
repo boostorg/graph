@@ -68,7 +68,7 @@
 inline bool isws(char c, char const* const wstr)
 {
     using namespace std;
-    return (strchr(wstr, c) != NULL);
+    return (strchr(wstr, c) != nullptr);
 }
 
 namespace boost
