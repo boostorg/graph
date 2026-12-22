@@ -80,20 +80,19 @@ struct ordered_set_by_nameS
 {
 };
 
-#ifndef BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION
 namespace boost
 {
-template < class ValueType >
-struct container_gen< ordered_set_by_nameS, ValueType >
-{
-    using type = std::set< ValueType, order_by_name< ValueType > >;
-};
-template <> struct parallel_edge_traits< ordered_set_by_nameS >
-{
-    using type = allow_parallel_edge_tag;
-};
+    template < class ValueType >
+    struct container_gen< ordered_set_by_nameS, ValueType >
+    {
+        using type = std::set< ValueType, order_by_name< ValueType > >;
+    };
+
+    template <> struct parallel_edge_traits< ordered_set_by_nameS >
+    {
+        using type = allow_parallel_edge_tag;
+    };
 }
-#endif
 
 template < class Graph > struct get_edge_name
 {
@@ -109,10 +108,7 @@ template < class Graph > struct get_edge_name
 };
 
 int main()
-{
-#ifdef BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION
-    std::cout << "This program requires partial specialization." << std::endl;
-#else
+{   
     using namespace boost;
     using EdgeProperty = property< edge_name_t, char >;
     using graph_type = adjacency_list< ordered_set_by_nameS, vecS,
@@ -158,6 +154,5 @@ int main()
         std::cout << std::endl;
     }
     std::cout << std::endl;
-#endif
     return 0;
 }

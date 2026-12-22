@@ -6,10 +6,6 @@
 // http://www.boost.org/LICENSE_1_0.txt)
 //=======================================================================
 
-#ifdef BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION
-#error The vector_as_graph.hpp header requires partial specialization
-#endif
-
 #include <vector>
 #include <list>
 #include <iostream> // needed by graph_utility. -Jeremy
