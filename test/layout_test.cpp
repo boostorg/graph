@@ -23,8 +23,10 @@
 #include <boost/core/lightweight_test.hpp>
 #include <iostream>
 #include <boost/limits.hpp>
+#include <boost/graph/filtered_graph.hpp>
 #include <fstream>
 #include <string>
+#include <vector>
 using namespace boost;
 
 enum vertex_position_t
@@ -95,6 +97,97 @@ void dump_graph_layout(std::string name, const Graph& g, PositionMap position)
             << get(vertex_index, g, target(*ei, g)) << ";\n";
     }
     out << "}\n";
+}
+
+typedef adjacency_list< vecS, vecS, undirectedS > scale_test_graph;
+
+// Hides vertex 0.
+struct hide_vertex_zero
+{
+    bool operator()(graph_traits< scale_test_graph >::vertex_descriptor v) const
+    {
+        return v != 0;
+    }
+};
+
+point make_point(double x, double y)
+{
+    point p;
+    p[0] = x;
+    p[1] = y;
+    return p;
+}
+
+void check_point(const point& actual, double x, double y)
+{
+    BOOST_TEST_EQ(actual[0], x);
+    BOOST_TEST_EQ(actual[1], y);
+}
+
+// Scales g into the box from (2, 4) to (12, 24), whose center is (7, 14).
+template < typename Graph >
+void scale_into_box(const Graph& g, std::vector< point >& positions)
+{
+    square_topology<> topology(1.0);
+    scale_graph(g,
+        make_iterator_property_map(positions.begin(), get(vertex_index, g)),
+        topology, make_point(2., 4.), make_point(12., 24.));
+}
+
+// The bounding box of the positions is mapped onto the given box.
+void test_scale_graph_maps_bounding_box()
+{
+    scale_test_graph g(3);
+    std::vector< point > positions
+        = { make_point(-1., -1.), make_point(1., 3.), make_point(0., 1.) };
+
+    scale_into_box(g, positions);
+
+    check_point(positions[0], 2., 4.);
+    check_point(positions[1], 12., 24.);
+    check_point(positions[2], 7., 14.);
+}
+
+// A lone vertex has a zero-size bounding box and lands on the box center.
+void test_scale_graph_single_vertex()
+{
+    scale_test_graph g(1);
+    std::vector< point > positions = { make_point(3., -8.) };
+
+    scale_into_box(g, positions);
+
+    check_point(positions[0], 7., 14.);
+}
+
+// An axis on which all positions agree is centered, the other is stretched.
+void test_scale_graph_zero_extent_axis()
+{
+    scale_test_graph g(2);
+    std::vector< point > positions
+        = { make_point(-1., -1.), make_point(-1., 5.) };
+
+    scale_into_box(g, positions);
+
+    check_point(positions[0], 7., 4.);
+    check_point(positions[1], 7., 24.);
+}
+
+// Hidden vertices neither widen the bounding box nor move.
+void test_scale_graph_hidden_vertices()
+{
+    scale_test_graph g(4);
+    filtered_graph< scale_test_graph, keep_all, hide_vertex_zero > view(
+        g, keep_all(), hide_vertex_zero());
+    std::vector< point > positions
+        = { make_point(100., 100.), make_point(-1., -1.), make_point(1., 3.),
+              make_point(0., 1.) };
+
+    scale_into_box(view, positions);
+
+    check_point(positions[0], 100., 100.);
+    check_point(positions[1], 2., 4.);
+    check_point(positions[2], 12., 24.);
+    check_point(positions[3], 7., 14.);
 }
 
 template < typename Graph >
@@ -403,5 +496,9 @@ int main(int, char*[])
     test_cube((Graph*)0);
     test_triangular((Graph*)0);
     test_disconnected((Graph*)0);
+    test_scale_graph_maps_bounding_box();
+    test_scale_graph_single_vertex();
+    test_scale_graph_zero_extent_axis();
+    test_scale_graph_hidden_vertices();
     return boost::report_errors();
 }
