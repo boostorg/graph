@@ -502,6 +502,48 @@ void test_ordering_without_start_on_directed_graph()
         order.begin(), order.end(), expected.begin(), expected.end());
 }
 
+// With listS vertex storage the vertex index is an interior property filled
+// by the caller. Edge 0 - 1, and vertex 2 isolated.
+void test_ordering_without_start_on_list_vertex_storage()
+{
+    using ListGraph = boost::adjacency_list< boost::listS, boost::listS,
+        boost::undirectedS,
+        boost::property< boost::vertex_index_t, std::size_t,
+            boost::property< boost::vertex_color_t, boost::default_color_type,
+                boost::property< boost::vertex_degree_t, int,
+                    boost::property< boost::vertex_priority_t, double > > > > >;
+    using ListVertex = boost::graph_traits< ListGraph >::vertex_descriptor;
+
+    ListGraph g;
+    const ListVertex v0 = add_vertex(g);
+    const ListVertex v1 = add_vertex(g);
+    const ListVertex v2 = add_vertex(g);
+    put(boost::vertex_index, g, v0, 0u);
+    put(boost::vertex_index, g, v1, 1u);
+    put(boost::vertex_index, g, v2, 2u);
+    add_edge(v0, v1, g);
+    auto deg = get(boost::vertex_degree, g);
+    for (auto v : boost::make_iterator_range(vertices(g)))
+    {
+        put(deg, v, static_cast< int >(degree(v, g)));
+    }
+
+    std::vector< ListVertex > order;
+    boost::sloan_ordering(g, std::back_inserter(order),
+        get(boost::vertex_color, g), deg, get(boost::vertex_priority, g));
+
+    BOOST_TEST_EQ(order.size(), 3u);
+    std::vector< std::size_t > indices;
+    for (ListVertex v : order)
+    {
+        indices.push_back(get(boost::vertex_index, g, v));
+    }
+    std::sort(indices.begin(), indices.end());
+    const std::vector< std::size_t > expected = { 0, 1, 2 };
+    BOOST_TEST_ALL_EQ(
+        indices.begin(), indices.end(), expected.begin(), expected.end());
+}
+
 } // namespace
 
 int main()
@@ -526,5 +568,6 @@ int main()
     test_ordering_without_start_on_two_paths_order();
     test_ordering_without_start_on_empty_graph();
     test_ordering_without_start_on_directed_graph();
+    test_ordering_without_start_on_list_vertex_storage();
     return boost::report_errors();
 }
