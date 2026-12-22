@@ -267,6 +267,10 @@ choice of these vertices can have a significant effect on the quality of the
 ordering. Overloads (3) and (4) are identical to (1) and (2) respectively,
 except that the standard weights W1=1 and W2=2 are used.
 
+If the graph is not connected, overloads (2) and (4) order every connected
+component, so every vertex appears once in the output. Overloads (1) and (3)
+order only the component containing `s`.
+
 The output of the algorithm are the vertices in the new ordering. Depending on
 what kind of output iterator you use, you can get either the Sloan ordering or
 the reverse Sloan ordering. For example, if you store the output into a vector
