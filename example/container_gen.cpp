@@ -14,20 +14,20 @@ template < class Allocator > struct list_with_allocatorS
 
 namespace boost
 {
-    template < class Alloc, class ValueType >
-    struct container_gen< list_with_allocatorS< Alloc >, ValueType >
-    {
+template < class Alloc, class ValueType >
+struct container_gen< list_with_allocatorS< Alloc >, ValueType >
+{
 
-        using Allocator = typename std::allocator_traits<
-            Alloc >::template rebind_alloc< ValueType >;
-        using type = std::list< ValueType, Allocator >;
-    };
+    using Allocator = typename std::allocator_traits<
+        Alloc >::template rebind_alloc< ValueType >;
+    using type = std::list< ValueType, Allocator >;
+};
 
-    template < class Alloc >
-    struct parallel_edge_traits< list_with_allocatorS< Alloc > >
-    {
-        using type = allow_parallel_edge_tag;
-    };
+template < class Alloc >
+struct parallel_edge_traits< list_with_allocatorS< Alloc > >
+{
+    using type = allow_parallel_edge_tag;
+};
 }
 
 // now you can define a graph using std::list and a specific allocator
@@ -41,3 +41,4 @@ int main(int, char*[])
 
     return 0;
 }
+

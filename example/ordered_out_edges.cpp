@@ -48,19 +48,21 @@ template < class StoredEdge > struct order_by_name
 struct ordered_set_by_nameS
 {
 };
+namespace boost
+{
+template < class ValueType >
+struct container_gen< ordered_set_by_nameS, ValueType >
+{
+    using type = std::multiset< ValueType, order_by_name< ValueType > >;
+};
+}
 
 namespace boost
 {
-    template < class ValueType >
-    struct container_gen< ordered_set_by_nameS, ValueType >
-    {
-        using type = std::multiset< ValueType, order_by_name< ValueType > >;
-    };
-    
-    template <> struct parallel_edge_traits< ordered_set_by_nameS >
-    {
-        using type = allow_parallel_edge_tag;
-    };
+template <> struct parallel_edge_traits< ordered_set_by_nameS >
+{
+    using type = allow_parallel_edge_tag;
+};
 }
 
 int main()
