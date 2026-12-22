@@ -58,7 +58,7 @@ namespace graph
                 = typename graph_traits< Graph >::vertices_size_type;
             using distance_map = iterator_property_map<
                 typename std::vector< size_type >::iterator,
-                typename property_map< Graph, vertex_index_t >::const_type,
+                typename property_map< Graph, vertex_index_t >::type,
                 size_type, size_type& >;
 
             explicit sloan_workspace(Graph& g)
