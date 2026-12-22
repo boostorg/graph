@@ -16,7 +16,7 @@
 // include boost components
 #include <boost/core/lightweight_test.hpp>
 #include <boost/graph/adjacency_list.hpp>
-#include <boost/graph/iteration_macros.hpp>
+#include <boost/range/iterator_range.hpp>
 
 // include header
 #include <boost/graph/subgraph.hpp>
@@ -298,17 +298,17 @@ void addEdgeTest()
         std::cerr << G2.local_to_global(v->first) << std::endl;
     }
     std::cerr << "All G0 edges: " << std::endl;
-    BGL_FORALL_EDGES(e, G0, Graph)
+    for (auto e : boost::make_iterator_range(edges(G0)))
     {
         std::cerr << source(e, G0) << "->" << target(e, G0) << std::endl;
     }
     std::cerr << "All G1 edges: " << std::endl;
-    BGL_FORALL_EDGES(e, G1, Graph)
+    for (auto e : boost::make_iterator_range(edges(G1)))
     {
         std::cerr << source(e, G1) << "->" << target(e, G1) << std::endl;
     }
     std::cerr << "All G2 edges: " << std::endl;
-    BGL_FORALL_EDGES(e, G2, Graph)
+    for (auto e : boost::make_iterator_range(edges(G2)))
     {
         std::cerr << source(e, G2) << "->" << target(e, G2) << std::endl;
     }
