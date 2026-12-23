@@ -7,9 +7,7 @@
 // http://www.boost.org/LICENSE_1_0.txt)
 //=======================================================================
 
-#include <boost/config.hpp>
 #include <iostream>
-#include <functional>
 #include <string>
 
 #include <boost/graph/adjacency_list.hpp>
@@ -46,7 +44,6 @@ template < class StoredEdge > struct order_by_name
     }
 };
 
-#if !defined BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION
 struct ordered_set_by_nameS
 {
 };
@@ -58,24 +55,6 @@ struct container_gen< ordered_set_by_nameS, ValueType >
     using type = std::multiset< ValueType, order_by_name< ValueType > >;
 };
 }
-#else
-struct ordered_set_by_nameS
-{
-    template < class T > struct bind_
-    {
-        using
-    } = std::multiset< T, order_by_name< T > > type;
-    ;
-};
-};
-namespace boost
-{
-template <> struct container_selector< ordered_set_by_nameS >
-{
-    using type = ordered_set_by_nameS;
-};
-}
-#endif
 
 namespace boost
 {
@@ -87,9 +66,6 @@ template <> struct parallel_edge_traits< ordered_set_by_nameS >
 
 int main()
 {
-#ifdef BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION
-    std::cout << "This program requires partial specialization" << std::endl;
-#else
     using namespace boost;
     using EdgeProperty = property< edge_name_t, std::string >;
     using graph_type = adjacency_list< ordered_set_by_nameS, vecS, undirectedS,
@@ -134,6 +110,6 @@ int main()
     boost::tie(e_first, e_last) = edge_range(0, 1, g);
     while (e_first != e_last)
         std::cout << "name(0,1) = " << name[*e_first++] << std::endl;
-#endif
+
     return 0;
 }
