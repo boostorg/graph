@@ -156,7 +156,6 @@ BGL has accumulated a wide vocabulary of `BOOST_*` macros from its pre-C++14 day
 | `BOOST_NO_MEMBER_TEMPLATE_FRIENDS` | Remove |
 | `BOOST_NO_SFINAE` | Remove |
 | `BOOST_NO_STDC_NAMESPACE` | Possibly keep |
-| `BOOST_NO_STD_ALLOCATOR` | Remove |
 | `BOOST_NO_STD_ITERATOR_TRAITS` | Remove |
 | `BOOST_NO_TEMPLATED_ITERATOR_CONSTRUCTORS` | Remove |
 | `BOOST_OVERRIDE` | Possibly remove |
