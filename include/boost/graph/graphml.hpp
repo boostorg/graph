@@ -17,6 +17,7 @@
 #include <boost/any.hpp>
 #include <boost/mp11/algorithm.hpp>
 #include <boost/mp11/list.hpp>
+#include <boost/mp11/utility.hpp>
 #include <boost/type_traits/is_convertible.hpp>
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/dll_import_export.hpp>
@@ -45,6 +46,37 @@ struct BOOST_SYMBOL_VISIBLE parse_error : public graph_exception
     std::string statement;
     std::string error;
 };
+
+namespace detail
+{
+    namespace graphml
+    {
+        // Convert the text of a data element to the type declared by its key.
+        template < typename Value >
+        Value parse_value(const std::string& text, mp11::mp_identity< Value >)
+        {
+            return lexical_cast< Value >(text);
+        }
+
+        // The GraphML primer defines attribute types as the Java ones, whose
+        // boolean literals are true and false: accept them whatever their
+        // case. 1 and 0 stay accepted, as write_graphml used to write them.
+        inline bool parse_value(const std::string& text, mp11::mp_identity< bool >)
+        {
+            std::string lowered(text);
+            for (char& c : lowered)
+            {
+                if (c >= 'A' && c <= 'Z')
+                    c = static_cast< char >(c - 'A' + 'a');
+            }
+            if (lowered == "true")
+                return true;
+            if (lowered == "false")
+                return false;
+            return lexical_cast< bool >(text);
+        }
+    }
+}
 
 class mutate_graph
 {
@@ -189,7 +221,9 @@ public:
             if (m_value_type
                 == m_type_names[mp11::mp_find< ValueVector, Value >::value])
             {
-                put(m_name, m_dp, m_key, lexical_cast< Value >(m_value));
+                put(m_name, m_dp, m_key,
+                    detail::graphml::parse_value(
+                        m_value, mp11::mp_identity< Value >()));
                 m_type_found = true;
             }
         }
@@ -279,6 +313,17 @@ namespace detail
             }
             return r;
         }
+
+        // Text of a data element: true or false for a boolean property, the
+        // escaped string form of the value for any other type.
+        template < typename Key >
+        std::string data_text(dynamic_property_map& pm, const Key& key)
+        {
+            // A bool is streamed as 1 or 0 by get_string.
+            if (pm.value() == typeid(bool))
+                return pm.get_string(key) == "1" ? "true" : "false";
+            return encode_char_entities(pm.get_string(key));
+        }
     }
 }
 
@@ -291,6 +336,7 @@ void write_graphml(std::ostream& out, const Graph& g,
     typedef typename graph_traits< Graph >::edge_descriptor edge_descriptor;
     typedef typename graph_traits< Graph >::vertex_descriptor vertex_descriptor;
 
+    using boost::detail::graphml::data_text;
     using boost::detail::graphml::encode_char_entities;
 
     out << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -350,13 +396,11 @@ void write_graphml(std::ostream& out, const Graph& g,
     {
         if (i->second->key() == typeid(Graph*))
         {
-            std::string type_name = "string";
-            mp11::mp_for_each<value_types>(get_type_name<value_types>(i->second->value(), type_names, type_name));
             // The const_cast here is just to get typeid correct for property
             // map key; the graph should not be mutated using it.
             out << "   <data key=\"" << graph_key_ids[i->first] << "\">"
-                << (type_name == "boolean" ? (i->second->get_string(const_cast<Graph*>(&g)) == "1" ? "true" : "false")
-                    : encode_char_entities(i->second->get_string(const_cast<Graph*>(&g)))) << "</data>\n";
+                << data_text(*i->second, const_cast< Graph* >(&g))
+                << "</data>\n";
         }
     }
 
@@ -371,11 +415,8 @@ void write_graphml(std::ostream& out, const Graph& g,
         {
             if (i->second->key() == typeid(vertex_descriptor))
             {
-                std::string type_name = "string";
-                mp11::mp_for_each<value_types>(get_type_name<value_types>(i->second->value(), type_names, type_name));
                 out << "      <data key=\"" << vertex_key_ids[i->first] << "\">"
-                    << (type_name == "boolean" ? (i->second->get_string((*v)) == "1" ? "true" : "false")
-                        : encode_char_entities(i->second->get_string(*v))) << "</data>\n";
+                    << data_text(*i->second, *v) << "</data>\n";
             }
         }
         out << "    </node>\n";
@@ -396,11 +437,8 @@ void write_graphml(std::ostream& out, const Graph& g,
         {
             if (i->second->key() == typeid(edge_descriptor))
             {
-                std::string type_name = "string";
-                mp11::mp_for_each<value_types>(get_type_name<value_types>(i->second->value(), type_names, type_name));
                 out << "      <data key=\"" << edge_key_ids[i->first] << "\">"
-                    << (type_name == "boolean" ? (i->second->get_string((*e)) == "1" ? "true" : "false")
-                        : encode_char_entities(i->second->get_string(*e))) << "</data>\n";
+                    << data_text(*i->second, *e) << "</data>\n";
             }
         }
         out << "    </edge>\n";
