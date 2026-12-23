@@ -11,7 +11,6 @@
 #define BOOST_GRAPH_TOPOLOGY_HPP
 
 #include <algorithm>
-#include <boost/config.hpp> // For BOOST_STATIC_CONSTANT
 #include <cmath>
 #include <boost/random/uniform_01.hpp>
 #include <boost/random/linear_congruential.hpp>
@@ -32,7 +31,8 @@ template < std::size_t Dims > class convex_topology
 public: // For VisualAge C++
     struct point
     {
-        BOOST_STATIC_CONSTANT(std::size_t, dimensions = Dims);
+        static constexpr auto dimensions = Dims;
+
         point() {}
         double& operator[](std::size_t i) { return values[i]; }
         const double& operator[](std::size_t i) const { return values[i]; }
@@ -44,7 +44,8 @@ public: // For VisualAge C++
 public: // For VisualAge C++
     struct point_difference
     {
-        BOOST_STATIC_CONSTANT(std::size_t, dimensions = Dims);
+        static constexpr auto dimensions = Dims;
+        
         point_difference()
         {
             for (std::size_t i = 0; i < Dims; ++i)
@@ -257,11 +258,8 @@ public:
 
     double distance_from_boundary(point_type a) const
     {
-#ifndef BOOST_NO_STDC_NAMESPACE
-        using std::abs;
-#endif
         BOOST_STATIC_ASSERT(Dims >= 1);
-        double dist = abs(scaling - a[0]);
+        double dist = std::abs(scaling - a[0]);
         for (std::size_t i = 1; i < Dims; ++i)
             dist = (std::min)(dist, abs(scaling - a[i]));
         return dist;
@@ -360,13 +358,10 @@ public:
 
     double distance_from_boundary(point_type a) const
     {
-#ifndef BOOST_NO_STDC_NAMESPACE
-        using std::abs;
-#endif
-        double dist = abs(left - a[0]);
-        dist = (std::min)(dist, abs(right - a[0]));
-        dist = (std::min)(dist, abs(top - a[1]));
-        dist = (std::min)(dist, abs(bottom - a[1]));
+        double dist = std::abs(left - a[0]);
+        dist = (std::min)(dist, std::abs(right - a[0]));
+        dist = (std::min)(dist, std::abs(top - a[1]));
+        dist = (std::min)(dist, std::abs(bottom - a[1]));
         return dist;
     }
 
@@ -565,11 +560,7 @@ template < typename RandomNumberGenerator = minstd_rand > class heart_topology
 
     bool in_heart(point p) const
     {
-#ifndef BOOST_NO_STDC_NAMESPACE
-        using std::abs;
-#endif
-
-        if (p[1] < abs(p[0]) - 2000)
+        if (p[1] < std::abs(p[0]) - 2000)
             return false; // Bottom
         if (p[1] <= -1000)
             return true; // Diagonal of square
