@@ -125,12 +125,163 @@ void test_malformed_documents()
     }
 }
 
+// Graph with a boolean flag on vertices and edges, used by the boolean tests.
+struct vertex_flag
+{
+    bool flag = false;
+};
+struct edge_flag
+{
+    bool flag = false;
+};
+using bool_graph_t = boost::adjacency_list< boost::vecS, boost::vecS, boost::directedS, vertex_flag, edge_flag >;
+
+// Boolean values written as 1 and 0 are read on the graph, vertices and edges,
+// and a key default applies to the elements carrying no data of their own.
+void test_boolean_read_numeric()
+{
+    const std::string doc =
+        "<?xml version=\"1.0\"?>\n"
+        "<graphml>\n"
+        "  <key id=\"g\" for=\"graph\" attr.name=\"gflag\" attr.type=\"boolean\"/>\n"
+        "  <key id=\"v\" for=\"node\" attr.name=\"vflag\" attr.type=\"boolean\">\n"
+        "    <default>1</default>\n"
+        "  </key>\n"
+        "  <key id=\"e\" for=\"edge\" attr.name=\"eflag\" attr.type=\"boolean\"/>\n"
+        "  <graph id=\"G\" edgedefault=\"directed\">\n"
+        "    <data key=\"g\">1</data>\n"
+        "    <node id=\"n0\"><data key=\"v\">0</data></node>\n"
+        "    <node id=\"n1\"><data key=\"v\">1</data></node>\n"
+        "    <node id=\"n2\"/>\n"
+        "    <edge source=\"n0\" target=\"n1\"><data key=\"e\">1</data></edge>\n"
+        "    <edge source=\"n1\" target=\"n2\"><data key=\"e\">0</data></edge>\n"
+        "  </graph>\n"
+        "</graphml>\n";
+
+    bool_graph_t g;
+    bool graph_flag = false;
+    boost::dynamic_properties dp;
+    dp.property("gflag", boost::ref_property_map< bool_graph_t*, bool >(graph_flag));
+    dp.property("vflag", boost::get(&vertex_flag::flag, g));
+    dp.property("eflag", boost::get(&edge_flag::flag, g));
+    std::istringstream in(doc);
+    boost::read_graphml(in, g, dp);
+
+    BOOST_TEST_EQ(boost::num_vertices(g), std::size_t(3));
+    BOOST_TEST_EQ(boost::num_edges(g), std::size_t(2));
+    BOOST_TEST(graph_flag);
+    BOOST_TEST(!g[boost::vertex(0, g)].flag);
+    BOOST_TEST(g[boost::vertex(1, g)].flag);
+    // No data on n2: the key default applies.
+    BOOST_TEST(g[boost::vertex(2, g)].flag);
+    BOOST_TEST(g[boost::edge(boost::vertex(0, g), boost::vertex(1, g), g).first].flag);
+    BOOST_TEST(!g[boost::edge(boost::vertex(1, g), boost::vertex(2, g), g).first].flag);
+}
+
+// Text that is not a boolean raises parse_error for a boolean key.
+void test_boolean_invalid_value()
+{
+    const std::string doc =
+        "<?xml version=\"1.0\"?>\n"
+        "<graphml>\n"
+        "  <key id=\"v\" for=\"node\" attr.name=\"vflag\" attr.type=\"boolean\"/>\n"
+        "  <graph id=\"G\" edgedefault=\"directed\">\n"
+        "    <node id=\"n0\"><data key=\"v\">maybe</data></node>\n"
+        "  </graph>\n"
+        "</graphml>\n";
+
+    bool_graph_t g;
+    boost::dynamic_properties dp;
+    dp.property("vflag", boost::get(&vertex_flag::flag, g));
+    std::istringstream in(doc);
+    BOOST_TEST_THROWS(boost::read_graphml(in, g, dp), boost::parse_error);
+}
+
+// Boolean properties on the graph, vertices and edges are declared as boolean
+// keys and keep their values through a write then read.
+void test_boolean_round_trip()
+{
+    bool_graph_t g(3);
+    g[boost::vertex(0, g)].flag = true;
+    g[boost::vertex(2, g)].flag = true;
+    g[boost::add_edge(boost::vertex(0, g), boost::vertex(1, g), g).first].flag = true;
+    g[boost::add_edge(boost::vertex(1, g), boost::vertex(2, g), g).first].flag = false;
+    bool graph_flag = true;
+
+    boost::dynamic_properties dp;
+    dp.property("gflag", boost::ref_property_map< bool_graph_t*, bool >(graph_flag));
+    dp.property("vflag", boost::get(&vertex_flag::flag, g));
+    dp.property("eflag", boost::get(&edge_flag::flag, g));
+
+    std::ostringstream out;
+    boost::write_graphml(out, g, dp);
+    const std::string written = out.str();
+    BOOST_TEST(written.find("for=\"graph\" attr.name=\"gflag\" attr.type=\"boolean\"") != std::string::npos);
+    BOOST_TEST(written.find("for=\"node\" attr.name=\"vflag\" attr.type=\"boolean\"") != std::string::npos);
+    BOOST_TEST(written.find("for=\"edge\" attr.name=\"eflag\" attr.type=\"boolean\"") != std::string::npos);
+
+    bool_graph_t g2;
+    bool graph_flag2 = false;
+    boost::dynamic_properties dp2;
+    dp2.property("gflag", boost::ref_property_map< bool_graph_t*, bool >(graph_flag2));
+    dp2.property("vflag", boost::get(&vertex_flag::flag, g2));
+    dp2.property("eflag", boost::get(&edge_flag::flag, g2));
+    std::istringstream in(written);
+    boost::read_graphml(in, g2, dp2);
+
+    BOOST_TEST_EQ(boost::num_vertices(g2), std::size_t(3));
+    BOOST_TEST_EQ(boost::num_edges(g2), std::size_t(2));
+    BOOST_TEST(graph_flag2);
+    BOOST_TEST(g2[boost::vertex(0, g2)].flag);
+    BOOST_TEST(!g2[boost::vertex(1, g2)].flag);
+    BOOST_TEST(g2[boost::vertex(2, g2)].flag);
+    BOOST_TEST(g2[boost::edge(boost::vertex(0, g2), boost::vertex(1, g2), g2).first].flag);
+    BOOST_TEST(!g2[boost::edge(boost::vertex(1, g2), boost::vertex(2, g2), g2).first].flag);
+}
+
+// Booleans are written as true and false, the literals the GraphML primer
+// refers to, and those literals are read back whatever their case.
+void test_boolean_true_false_literals()
+{
+    const std::string doc =
+        "<?xml version=\"1.0\"?>\n"
+        "<graphml>\n"
+        "  <key id=\"v\" for=\"node\" attr.name=\"vflag\" attr.type=\"boolean\"/>\n"
+        "  <graph id=\"G\" edgedefault=\"directed\">\n"
+        "    <node id=\"n0\"><data key=\"v\">true</data></node>\n"
+        "    <node id=\"n1\"><data key=\"v\">False</data></node>\n"
+        "  </graph>\n"
+        "</graphml>\n";
+
+    bool_graph_t g;
+    boost::dynamic_properties dp;
+    dp.property("vflag", boost::get(&vertex_flag::flag, g));
+    std::istringstream in(doc);
+    BOOST_TEST_NO_THROW(boost::read_graphml(in, g, dp));
+    BOOST_TEST_EQ(boost::num_vertices(g), std::size_t(2));
+    BOOST_TEST(boost::num_vertices(g) == 2 && g[boost::vertex(0, g)].flag);
+    BOOST_TEST(boost::num_vertices(g) == 2 && !g[boost::vertex(1, g)].flag);
+
+    bool_graph_t h(2);
+    h[boost::vertex(0, h)].flag = true;
+    boost::dynamic_properties dph;
+    dph.property("vflag", boost::get(&vertex_flag::flag, h));
+    std::ostringstream out;
+    boost::write_graphml(out, h, dph);
+    BOOST_TEST(out.str().find("<data key=\"key0\">true</data>") != std::string::npos);
+    BOOST_TEST(out.str().find("<data key=\"key0\">false</data>") != std::string::npos);
+}
+
 int main(int, char** argv)
 {
     test_encode_char_entities();
     test_special_chars_round_trip();
     test_missing_required_attribute();
     test_malformed_documents();
+    test_boolean_read_numeric();
+    test_boolean_invalid_value();
+    test_boolean_round_trip();
+    test_boolean_true_false_literals();
 
     using graph_t = boost::adjacency_list< boost::vecS, boost::vecS, boost::directedS,
         boost::property< boost::vertex_color_t, int, boost::property< boost::vertex_name_t, std::string > >,
