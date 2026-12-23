@@ -239,6 +239,39 @@ void test_boolean_round_trip()
     BOOST_TEST(!g2[boost::edge(boost::vertex(1, g2), boost::vertex(2, g2), g2).first].flag);
 }
 
+// Booleans are written as true and false, the literals the GraphML primer
+// refers to, and those literals are read back whatever their case.
+void test_boolean_true_false_literals()
+{
+    const std::string doc =
+        "<?xml version=\"1.0\"?>\n"
+        "<graphml>\n"
+        "  <key id=\"v\" for=\"node\" attr.name=\"vflag\" attr.type=\"boolean\"/>\n"
+        "  <graph id=\"G\" edgedefault=\"directed\">\n"
+        "    <node id=\"n0\"><data key=\"v\">true</data></node>\n"
+        "    <node id=\"n1\"><data key=\"v\">False</data></node>\n"
+        "  </graph>\n"
+        "</graphml>\n";
+
+    bool_graph_t g;
+    boost::dynamic_properties dp;
+    dp.property("vflag", boost::get(&vertex_flag::flag, g));
+    std::istringstream in(doc);
+    BOOST_TEST_NO_THROW(boost::read_graphml(in, g, dp));
+    BOOST_TEST_EQ(boost::num_vertices(g), std::size_t(2));
+    BOOST_TEST(boost::num_vertices(g) == 2 && g[boost::vertex(0, g)].flag);
+    BOOST_TEST(boost::num_vertices(g) == 2 && !g[boost::vertex(1, g)].flag);
+
+    bool_graph_t h(2);
+    h[boost::vertex(0, h)].flag = true;
+    boost::dynamic_properties dph;
+    dph.property("vflag", boost::get(&vertex_flag::flag, h));
+    std::ostringstream out;
+    boost::write_graphml(out, h, dph);
+    BOOST_TEST(out.str().find("<data key=\"key0\">true</data>") != std::string::npos);
+    BOOST_TEST(out.str().find("<data key=\"key0\">false</data>") != std::string::npos);
+}
+
 int main(int, char** argv)
 {
     test_encode_char_entities();
@@ -248,6 +281,7 @@ int main(int, char** argv)
     test_boolean_read_numeric();
     test_boolean_invalid_value();
     test_boolean_round_trip();
+    test_boolean_true_false_literals();
 
     using graph_t = boost::adjacency_list< boost::vecS, boost::vecS, boost::directedS,
         boost::property< boost::vertex_color_t, int, boost::property< boost::vertex_name_t, std::string > >,
