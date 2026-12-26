@@ -8,6 +8,7 @@
 #ifndef __BOYER_MYRVOLD_IMPL_HPP__
 #define __BOYER_MYRVOLD_IMPL_HPP__
 
+#include <cstddef>
 #include <vector>
 #include <list>
 #include <boost/next_prior.hpp>
@@ -195,6 +196,44 @@ class boyer_myrvold_impl
             type;
     };
 
+    typedef planar_dfs_visitor< vertex_to_v_size_map_t, vertex_to_vertex_map_t,
+        vertex_to_v_size_map_t, vertex_to_v_size_map_t, vertex_to_edge_map_t,
+        v_size_t >
+        planar_visitor_t;
+
+    struct counting_visitor : planar_visitor_t
+    {
+        explicit counting_visitor(boyer_myrvold_impl& impl)
+        : planar_visitor_t(impl.low_point, impl.dfs_parent, impl.dfs_number,
+            impl.least_ancestor, impl.dfs_parent_edge)
+        , active_child(impl.canonical_dfs_child)
+        , backedge_count(impl.backedge_count)
+        {
+        }
+
+        void tree_edge(const edge_t& e, const Graph& g)
+        {
+            planar_visitor_t::tree_edge(e, g);
+            // The canonical child map is initialized after the DFS. Reuse
+            // its storage to track the active child during the search.
+            active_child[source(e, g)] = target(e, g);
+        }
+
+        void back_edge(const edge_t& e, const Graph& g)
+        {
+            planar_visitor_t::back_edge(e, g);
+            // A backedge to an ancestor t comes from the subtree of its
+            // active DFS child. Count parallel edges separately, ignoring
+            // self-loops and the reverse of the tree edge.
+            const vertex_t s = source(e, g), t = target(e, g);
+            if (s != t && e != get(this->df_edge, s))
+                ++backedge_count[active_child[t]];
+        }
+
+        vertex_to_vertex_map_t active_child;
+        typename map_vertex_to_< std::size_t >::type backedge_count;
+    };
+
 public:
     boyer_myrvold_impl(const Graph& arg_g, VertexIndexMap arg_vm)
     : g(arg_g)
@@ -215,6 +254,7 @@ public:
     , canonical_dfs_child_vector(num_vertices(g))
     , flipped_vector(num_vertices(g), false)
     , backedges_vector(num_vertices(g))
+    , backedge_count_vector(num_vertices(g))
     , dfs_parent_edge_vector(num_vertices(g))
     ,
 
@@ -236,18 +276,14 @@ public:
     , canonical_dfs_child(canonical_dfs_child_vector.begin(), vm)
     , flipped(flipped_vector.begin(), vm)
     , backedges(backedges_vector.begin(), vm)
+    , backedge_count(backedge_count_vector.begin(), vm)
     , dfs_parent_edge(dfs_parent_edge_vector.begin(), vm)
 
     {
 
-        planar_dfs_visitor< vertex_to_v_size_map_t, vertex_to_vertex_map_t,
-            vertex_to_v_size_map_t, vertex_to_v_size_map_t,
-            vertex_to_edge_map_t, v_size_t >
-            vis(low_point, dfs_parent, dfs_number, least_ancestor,
-                dfs_parent_edge);
-
         // Perform a depth-first search to find each vertex's low point, least
         // ancestor, and dfs tree information
+        counting_visitor vis(*this);
         depth_first_search(g, visitor(vis).vertex_index_map(vm));
 
         // Sort vertices by their lowpoint - need this later in the constructor
@@ -525,6 +561,9 @@ private:
 
             face_handle_t root_face_handle = pertinent_roots[v]->front();
             face_handle_t curr_face_handle = root_face_handle;
+            const vertex_t child
+                = canonical_dfs_child[root_face_handle.first_vertex()];
+            std::size_t pending = backedge_count[child];
             pertinent_roots[v]->pop_front();
 
             merge_stack.clear();
@@ -600,10 +639,11 @@ private:
                 else
                 {
 
-                    // If there's a pertinent vertex on the lower face
-                    // between the first_face_itr and the second_face_itr,
-                    // this graph isn't planar.
-                    for (; *first_face_itr != second_side_vertex;
+                    // A pertinent vertex between the stopping vertices
+                    // certifies nonplanarity. Once every backedge from this
+                    // subtree to v is embedded, none can remain. Still set
+                    // the shortcuts below for subsequent walkups.
+                    for (; pending && *first_face_itr != second_side_vertex;
                          ++first_face_itr)
                     {
                         vertex_t p(*first_face_itr);
@@ -786,6 +826,7 @@ private:
                         root_face_handle.push_second(*ei, g);
                 }
 
+                pending -= backedges[chosen].size();
                 backedges[chosen].clear();
                 curr_face_handle = root_face_handle;
 
@@ -1784,6 +1825,7 @@ private:
     std::vector< vertex_t > canonical_dfs_child_vector;
     std::vector< bool > flipped_vector;
     std::vector< edge_vector_t > backedges_vector;
+    std::vector< std::size_t > backedge_count_vector;
     edge_vector_t self_loops;
     std::vector< edge_t > dfs_parent_edge_vector;
     vertex_vector_t vertices_by_dfs_num;
@@ -1803,6 +1845,7 @@ private:
     vertex_to_vertex_map_t canonical_dfs_child;
     vertex_to_bool_map_t flipped;
     vertex_to_edge_vector_map_t backedges;
+    typename map_vertex_to_< std::size_t >::type backedge_count;
     vertex_to_edge_map_t dfs_parent_edge; // only need for kuratowski
 
     merge_stack_t merge_stack;

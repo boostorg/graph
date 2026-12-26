@@ -12,6 +12,7 @@
 #include <boost/property_map/property_map.hpp>
 #include <boost/property_map/vector_property_map.hpp>
 #include <boost/core/lightweight_test.hpp>
+#include <cstddef>
 
 using namespace boost;
 
@@ -155,8 +156,63 @@ void test_maximal_planar(
     }
 }
 
+// Count vertex index lookups so the regression does not depend on timing.
+struct counting_index_map : put_get_helper< std::size_t, counting_index_map >
+{
+    typedef readable_property_map_tag category;
+    typedef std::size_t key_type;
+    typedef std::size_t value_type;
+    typedef std::size_t reference;
+    std::size_t* lookups;
+
+    std::size_t operator[](std::size_t v) const
+    {
+        ++*lookups;
+        return v;
+    }
+};
+
+std::size_t prism_lookups(std::size_t n, bool extra_children)
+{
+    typedef adjacency_list< vecS, vecS, undirectedS > Graph;
+    Graph g(2 * n + (extra_children ? 2 * (n - 1) : 0));
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        add_edge(i, (i + 1) % n, g);
+        add_edge(n + i, n + (i + 1) % n, g);
+    }
+    // Adding the spokes last leaves long lower faces during the walkdown.
+    for (std::size_t i = 0; i < n; ++i)
+        add_edge(i, n + i, g);
+
+    // An unrelated DFS child can still have a pending backedge to i
+    // after the prism's part of the walkdown is complete.
+    if (extra_children)
+    {
+        for (std::size_t i = 1; i < n; ++i)
+        {
+            const std::size_t u = 2 * n + 2 * (i - 1);
+            add_edge(i, u, g);
+            add_edge(u, u + 1, g);
+            add_edge(u + 1, i, g);
+            add_edge(u + 1, i - 1, g);
+        }
+    }
+
+    std::size_t lookups = 0;
+    counting_index_map index;
+    index.lookups = &lookups;
+    BOOST_TEST(boyer_myrvold_planarity_test(boyer_myrvold_params::graph = g,
+        boyer_myrvold_params::vertex_index_map = index));
+    return lookups;
+}
+
 int main(int, char*[])
 {
+    // Allow some slack around a doubling of the work.
+    BOOST_TEST(prism_lookups(1024, false) < 3 * prism_lookups(512, false));
+    BOOST_TEST(prism_lookups(1024, true) < 3 * prism_lookups(512, true));
+
     typedef adjacency_list< vecS, vecS, undirectedS,
         property< vertex_index_t, int > >
         VVgraph_t;
