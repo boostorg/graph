@@ -22,6 +22,8 @@
 
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/copy.hpp>
+#include <boost/graph/filtered_graph.hpp>
+#include <iterator>
 #include <type_traits>
 #include <boost/type_traits/is_convertible.hpp>
 
@@ -30,41 +32,63 @@
 namespace boost
 {
 
+namespace detail
+{
+    template < class Graph, class Range, class Size >
+    Size sampling_size(const Graph&, const Range&, Size count)
+    {
+        return count;
+    }
+
+    // A filtered_graph reports the counts of its underlying graph.
+    template < class Graph, class EdgePred, class VertexPred, class Range,
+        class Size >
+    Size sampling_size(const filtered_graph< Graph, EdgePred, VertexPred >&,
+        const Range& range, Size)
+    {
+        return static_cast< Size >(std::distance(range.first, range.second));
+    }
+}
+
 // grab a random vertex from the graph's vertex set
 template < class Graph, class RandomNumGen >
 typename graph_traits< Graph >::vertex_descriptor random_vertex(
     Graph& g, RandomNumGen& gen)
 {
-    if (num_vertices(g) > 1)
+    auto range = vertices(g);
+    const auto count = detail::sampling_size(g, range, num_vertices(g));
+    BOOST_ASSERT(count != 0);
+    if (count > 1)
     {
         using vertices_size_type = typename graph_traits< Graph >::vertices_size_type;
-        uniform_int< vertices_size_type > distrib(0, num_vertices(g) - 1);
+        uniform_int< vertices_size_type > distrib(0, count - 1);
         variate_generator< RandomNumGen&, uniform_int< vertices_size_type > > rand_gen(
             gen, distrib);
         std::size_t n = rand_gen();
-        typename graph_traits< Graph >::vertex_iterator i = vertices(g).first;
-        return *(boost::next(i, n));
+        return *(boost::next(range.first, n));
     }
     else
-        return *vertices(g).first;
+        return *range.first;
 }
 
 template < class Graph, class RandomNumGen >
 typename graph_traits< Graph >::edge_descriptor random_edge(
     Graph& g, RandomNumGen& gen)
 {
-    if (num_edges(g) > 1)
+    auto range = edges(g);
+    const auto count = detail::sampling_size(g, range, num_edges(g));
+    BOOST_ASSERT(count != 0);
+    if (count > 1)
     {
         using edges_size_type = typename graph_traits< Graph >::edges_size_type;
-        uniform_int< edges_size_type > distrib(0, num_edges(g) - 1);
+        uniform_int< edges_size_type > distrib(0, count - 1);
         variate_generator< RandomNumGen&, uniform_int< edges_size_type > > rand_gen(
             gen, distrib);
         edges_size_type n = rand_gen();
-        typename graph_traits< Graph >::edge_iterator i = edges(g).first;
-        return *(boost::next(i, n));
+        return *(boost::next(range.first, n));
     }
     else
-        return *edges(g).first;
+        return *range.first;
 }
 
 template < typename Graph, typename RandomNumGen >

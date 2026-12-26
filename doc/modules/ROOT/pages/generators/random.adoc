@@ -50,7 +50,7 @@ vertex_descriptor random_vertex(Graph& g, RandomNumGen& gen);
 
 Returns a uniformly random vertex from `g`.
 
-*Precondition:* `num_vertices(g) > 0` +
+*Precondition:* The range returned by `vertices(g)` is nonempty. +
 *Complexity:* _O(num_vertices(g))_
 
 == random_edge
@@ -63,7 +63,7 @@ edge_descriptor random_edge(Graph& g, RandomNumGen& gen);
 
 Returns a uniformly random edge from `g`.
 
-*Precondition:* `num_edges(g) > 0` +
+*Precondition:* The range returned by `edges(g)` is nonempty. +
 *Complexity:* _O(num_edges(g))_
 
 == random_out_edge
