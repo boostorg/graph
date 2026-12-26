@@ -1,5 +1,6 @@
 * xref:index.adoc[Introduction]
 * xref:primitives.adoc[Primitives]
+** xref:iterating_a_graph.adoc[Iterating a Graph]
 * xref:graph_classes/overview.adoc[Graph Classes]
 ** xref:graph_classes/adjacency_list.adoc[Adjacency List]
 ** xref:graph_classes/adjacency_matrix.adoc[Adjacency Matrix]
