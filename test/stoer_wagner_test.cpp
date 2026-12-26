@@ -16,6 +16,7 @@
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/graph/connected_components.hpp>
 #include <boost/graph/exception.hpp>
+#include <boost/graph/filtered_graph.hpp>
 #include <boost/graph/graph_traits.hpp>
 #include <boost/graph/read_dimacs.hpp>
 #include <boost/graph/stoer_wagner_min_cut.hpp>
@@ -126,6 +127,36 @@ void test1()
         BOOST_TEST_NE(parity2, parity0);
         BOOST_TEST_EQ(parity0, get(parities, 1));
     }
+}
+
+// A filtered graph retains the vertex indices of the underlying graph.
+void test_filtered_graph()
+{
+    undirected_graph g = mas_sw_oracle::make_weighted_graph(
+        4, { { 0, 1, 9 }, { 0, 2, 3 }, { 2, 3, 5 } });
+    const auto view = boost::make_filtered_graph(
+        g, boost::keep_all(), +[](vertex_descriptor v) { return v != 1; });
+    std::map< vertex_descriptor, bool > parity;
+    const int w = boost::graph::stoer_wagner_min_cut(view,
+        get(boost::edge_weight, g), boost::make_assoc_property_map(parity));
+    BOOST_TEST_EQ(w, 3);
+    BOOST_TEST_NE(parity.at(0), parity.at(2));
+    BOOST_TEST_EQ(parity.at(2), parity.at(3));
+    BOOST_TEST_EQ(parity.count(1), 0u);
+
+    const auto single = boost::make_filtered_graph(
+        g, boost::keep_all(), +[](vertex_descriptor v) { return v == 3; });
+    const auto empty = boost::make_filtered_graph(
+        g, boost::keep_all(), +[](vertex_descriptor) { return false; });
+    const auto weights = get(boost::edge_weight, g);
+    BOOST_TEST_THROWS(
+        boost::graph::stoer_wagner_min_cut(
+            single, weights, boost::dummy_property_map()),
+        boost::bad_graph);
+    BOOST_TEST_THROWS(
+        boost::graph::stoer_wagner_min_cut(
+            empty, weights, boost::dummy_property_map()),
+        boost::bad_graph);
 }
 
 // a priority queue that is not empty on entry is rejected
@@ -310,6 +341,7 @@ int main(int argc, char* argv[])
         test_dir = argv[1];
         test0();
         test1();
+        test_filtered_graph();
         test_nonempty_queue_throws();
         test2();
         test3();

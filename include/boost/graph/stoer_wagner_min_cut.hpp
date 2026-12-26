@@ -26,6 +26,7 @@
 #include <boost/graph/iteration_macros.hpp>
 
 #include <functional>
+#include <iterator>
 
 namespace boost
 {
@@ -178,13 +179,16 @@ namespace detail
         typedef typename boost::property_traits< ParityMap >::value_type
             parity_type;
 
-        vertices_size_type n = num_vertices(g);
-
         std::set< vertex_descriptor > assignedVertices;
 
-        // initialize `assignments` (all vertices are initially assigned to
-        // themselves)
-        BGL_FORALL_VERTICES_T(v, g, UndirectedGraph) { put(assignments, v, v); }
+        // Count vertices while assigning each to itself. num_vertices also
+        // counts vertices hidden by a filtered_graph.
+        vertices_size_type n = 0;
+        BGL_FORALL_VERTICES_T(v, g, UndirectedGraph)
+        {
+            put(assignments, v, v);
+            ++n;
+        }
 
         vertex_descriptor s, t;
         weight_type bestW;
@@ -254,7 +258,6 @@ namespace graph
         KeyedUpdatablePriorityQueue& pq, IndexMap index_map)
     {
         using vertex_descriptor = typename boost::graph_traits< UndirectedGraph >::vertex_descriptor;
-        using vertices_size_type = typename boost::graph_traits< UndirectedGraph >::vertices_size_type;
         using edge_descriptor = typename boost::graph_traits< UndirectedGraph >::edge_descriptor;
 
         BOOST_CONCEPT_ASSERT((boost::IncidenceGraphConcept< UndirectedGraph >));
@@ -266,8 +269,9 @@ namespace graph
         BOOST_CONCEPT_ASSERT((boost::Convertible< vertex_descriptor, typename boost::property_traits< VertexAssignmentMap >::value_type >));
         BOOST_CONCEPT_ASSERT((boost::KeyedUpdatableQueueConcept< KeyedUpdatablePriorityQueue >));
 
-        const vertices_size_type n = num_vertices(g);
-        if (n < 2)
+        const auto range = vertices(g);
+        if (range.first == range.second
+            || std::next(range.first) == range.second)
             throw boost::bad_graph("the input graph must have at least two vertices.");
         else if (!pq.empty())
             throw std::invalid_argument("the max-priority queue must be empty initially.");
