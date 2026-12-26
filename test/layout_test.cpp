@@ -18,6 +18,7 @@
 #include <boost/graph/kamada_kawai_spring_layout.hpp>
 #include <boost/graph/circle_layout.hpp>
 #include <boost/graph/adjacency_list.hpp>
+#include <boost/property_map/function_property_map.hpp>
 #include <boost/graph/point_traits.hpp>
 #include <boost/random/linear_congruential.hpp>
 #include <boost/core/lightweight_test.hpp>
@@ -188,6 +189,23 @@ void test_scale_graph_hidden_vertices()
     check_point(positions[1], 2., 4.);
     check_point(positions[2], 12., 24.);
     check_point(positions[3], 7., 14.);
+}
+
+void test_scale_empty_filtered_graph()
+{
+    adjacency_list<> g(3);
+    const auto view = make_filtered_graph(
+        g, keep_all(), +[](std::size_t) { return false; });
+
+    // No position may be accessed when the view has no vertices.
+    point pos = {};
+    auto positions = make_function_property_map< std::size_t >(
+        [&](std::size_t) -> point& {
+            BOOST_ERROR("Unexpected position access");
+            return pos;
+        });
+    square_topology<> topology(1.0);
+    scale_graph(view, positions, topology, topology.origin(), topology.center());
 }
 
 template < typename Graph >
@@ -500,5 +518,6 @@ int main(int, char*[])
     test_scale_graph_single_vertex();
     test_scale_graph_zero_extent_axis();
     test_scale_graph_hidden_vertices();
+    test_scale_empty_filtered_graph();
     return boost::report_errors();
 }
