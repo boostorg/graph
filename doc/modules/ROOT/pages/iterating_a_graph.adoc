@@ -1,0 +1,90 @@
+= Iterating a Graph
+
+Use a range-based `for` loop to visit vertices, edges or neighbors.
+The xref:primitives.adoc[graph primitives] return pairs of iterators.
+`boost::make_iterator_range` wraps a pair in a range without copying the graph.
+
+*Defined in:* `<boost/range/iterator_range.hpp>`
+
+== Example
+
+Print one line per vertex, including vertices with no outgoing edges.
+The outer loop visits vertex descriptors. The inner loop visits edge
+descriptors, so it uses `target(e, g)` to find the neighbor.
+
+[source,cpp]
+----
+include::example$primitives/iterating_a_graph.cpp[]
+----
+
+*Expected output:*
+
+[,text]
+----
+include::example$primitives/iterating_a_graph.txt[]
+----
+
+== Choosing a range
+
+[cols="2,3,2"]
+|===
+| Iterator pair | Each iteration yields | Required concept
+
+| `vertices(g)`
+| A vertex of `g`
+| xref:concepts/VertexListGraph.adoc[VertexListGraph]
+
+| `edges(g)`
+| An edge of `g`
+| xref:concepts/EdgeListGraph.adoc[EdgeListGraph]
+
+| `adjacent_vertices(u, g)`
+| A neighbor reachable from `u` in one step
+| xref:concepts/AdjacencyGraph.adoc[AdjacencyGraph]
+
+| `out_edges(u, g)`
+| An edge with source `u`
+| xref:concepts/IncidenceGraph.adoc[IncidenceGraph]
+
+| `in_edges(u, g)`
+| An edge with target `u`
+| xref:concepts/BidirectionalGraph.adoc[BidirectionalGraph]
+|===
+
+For an undirected graph, looping over the out-edges of every vertex
+visits an edge between distinct vertices twice, once from each end.
+Use `edges(g)` to visit each edge once.
+
+Keep the graph alive while using the range. Before modifying it during
+iteration, check the graph type's iterator invalidation rules.
+
+== Iteration macros
+
+`<boost/graph/iteration_macros.hpp>` provides the following macros.
+Each declares its loop variable as a descriptor. In the table, `G` is
+the graph type, `g` is the graph object and `u` is an existing vertex.
+
+[cols="3,2,1"]
+|===
+| Macro | Iterator pair | Declares
+
+| `BGL_FORALL_VERTICES(v, g, G)` | `vertices(g)` | `v`
+| `BGL_FORALL_EDGES(e, g, G)` | `edges(g)` | `e`
+| `BGL_FORALL_ADJ(u, v, g, G)` | `adjacent_vertices(u, g)` | `v`
+| `BGL_FORALL_OUTEDGES(u, e, g, G)` | `out_edges(u, g)` | `e`
+| `BGL_FORALL_INEDGES(u, e, g, G)` | `in_edges(u, g)` | `e`
+|===
+
+Use the `_T` variant when the graph type depends on a template parameter.
+If the type contains commas, give it a type alias before passing it to
+the macro.
+
+[source,cpp]
+----
+template <class Graph>
+void print_edges(const Graph& g)
+{
+    BGL_FORALL_EDGES_T(e, g, Graph)
+        std::cout << source(e, g) << " -> " << target(e, g) << '\n';
+}
+----
