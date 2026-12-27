@@ -11,11 +11,14 @@
 #ifndef BOOST_GRAPH_PAGE_RANK_HPP
 #define BOOST_GRAPH_PAGE_RANK_HPP
 
+#include "compressed_sparse_row_graph.hpp"
+#include <boost/graph/filtered_graph.hpp>
 #include <boost/property_map/property_map.hpp>
 #include <boost/graph/graph_traits.hpp>
 #include <boost/graph/properties.hpp>
 #include <boost/graph/iteration_macros.hpp>
 #include <boost/graph/overloading.hpp>
+#include <boost/range/iterator_range.hpp>
 #include <vector>
 
 namespace boost
@@ -47,15 +50,19 @@ namespace graph
             typedef typename property_traits< RankMap >::value_type rank_type;
 
             // Set new rank maps
-            BGL_FORALL_VERTICES_T(v, g, Graph)
-            put(to_rank, v, rank_type(1 - damping));
+            for(const auto v : boost::make_iterator_range(vertices(g)))
+            {
+                put(to_rank, v, rank_type(1 - damping));
+            }
 
-            BGL_FORALL_VERTICES_T(u, g, Graph)
+            for(const auto u : boost::make_iterator_range(vertices(g)))
             {
                 rank_type u_rank_out
                     = damping * get(from_rank, u) / out_degree(u, g);
-                BGL_FORALL_ADJ_T(u, v, g, Graph)
-                put(to_rank, v, get(to_rank, v) + u_rank_out);
+
+                for(const auto v : boost::make_iterator_range(boost::adjacent_vertices(u, g))){
+                    put(to_rank, v, get(to_rank, v) + u_rank_out);
+                }
             }
         }
 
@@ -66,12 +73,15 @@ namespace graph
         {
             typedef
                 typename property_traits< RankMap >::value_type damping_type;
-            BGL_FORALL_VERTICES_T(v, g, Graph)
+            
+            for(const auto v : boost::make_iterator_range(vertices(g)))
             {
                 typename property_traits< RankMap >::value_type rank(0);
-                BGL_FORALL_INEDGES_T(v, e, g, Graph)
-                rank += get(from_rank, source(e, g))
-                    / out_degree(source(e, g), g);
+                for(const auto& e : boost::make_iterator_range(boost::in_edges(v, g)))
+                {
+                    rank += get(from_rank, source(e, g))
+                        / out_degree(source(e, g), g);
+                }
                 put(to_rank, v, (damping_type(1) - damping) + damping * rank);
             }
         }
@@ -88,7 +98,10 @@ namespace graph
         typedef typename property_traits< RankMap >::value_type rank_type;
 
         rank_type initial_rank = rank_type(rank_type(1) / n);
-        BGL_FORALL_VERTICES_T(v, g, Graph) put(rank_map, v, initial_rank);
+        for(const auto v : boost::make_iterator_range(vertices(g)))
+        {    
+            put(rank_map, v, initial_rank);
+        }
 
         bool to_map_2 = true;
         while ((to_map_2 && !done(rank_map, g))
@@ -111,8 +124,10 @@ namespace graph
 
         if (!to_map_2)
         {
-            BGL_FORALL_VERTICES_T(v, g, Graph)
-            put(rank_map, v, get(rank_map2, v));
+            for(const auto v : boost::make_iterator_range(vertices(g)))
+            {
+                put(rank_map, v, get(rank_map2, v));
+            }
         }
     }
 
