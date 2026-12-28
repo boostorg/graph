@@ -11,10 +11,14 @@
 // This is a vendored copy of the rapidxml parser that Boost.PropertyTree
 // carries at boost/property_tree/detail/rapidxml.hpp. It lets Boost.Graph's
 // GraphML reader parse XML without depending on the property_tree module.
-// The only edits from the upstream copy are mechanical, to avoid clashing
-// with a translation unit that also includes property_tree: the namespace is
-// boost::graph::detail::rapidxml, the include guard and the
-// BOOST_GRAPH_DETAIL_RAPIDXML_* macros are renamed. No parser logic is changed.
+//
+// Edits from the upstream copy:
+// - Renamed namespace (boost::graph::detail::rapidxml), include guard and
+//   BOOST_GRAPH_DETAIL_RAPIDXML_* macros, to coexist with property_tree.
+// - Element nesting is capped at max_element_nesting_level (parse_error
+//   beyond it) to prevent stack overflow. Upstream has no such bound.
+//   This covers xml_document::parse element recursion only; it does not
+//   bound clone_node or other traversals of an already-built tree.
 //
 // ----------------------------------------------------------------------------
 #ifndef BOOST_GRAPH_DETAIL_RAPIDXML_HPP_INCLUDED
@@ -1715,6 +1719,11 @@ namespace boost { namespace graph { namespace detail { namespace rapidxml
         ///////////////////////////////////////////////////////////////////////
         // Internal parsing functions
         
+        // Maximum number of nested element levels accepted by parse();
+        // the outermost element is level 1. A parse_error is thrown for
+        // elements nested beyond this level.
+        static const int max_element_nesting_level = 256;
+
         // Parse UTF-8 BOM, if any
         template<int Flags>
         void parse_bom(char *&text)
@@ -2045,7 +2054,7 @@ namespace boost { namespace graph { namespace detail { namespace rapidxml
             // Bound element nesting, as the Graphviz parser in this
             // library already does (max_subgraph_nesting_level), so a
             // crafted document cannot overflow the stack by recursion.
-            if (depth > 256)
+            if (depth >= max_element_nesting_level)
                 BOOST_GRAPH_DETAIL_RAPIDXML_PARSE_ERROR("element nesting too deep", text);
             // Create element node
             xml_node<Ch> *element = this->allocate_node(node_element);
