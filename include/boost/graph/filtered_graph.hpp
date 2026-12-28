@@ -124,6 +124,22 @@ namespace detail
         const Graph* m_g;
     };
 
+    // The adjacency iterator of a filtered graph is built on its out-edge
+    // iterator. When the underlying graph has no out_edge_iterator there is
+    // nothing to build it on, so the type is void.
+    template < typename Graph, typename Vertex, typename UnderlyingOutEdgeIter,
+        typename OutEdgeIter >
+    struct filtered_adjacency_iterator
+    : adjacency_iterator_generator< Graph, Vertex, OutEdgeIter >
+    {
+    };
+
+    template < typename Graph, typename Vertex, typename OutEdgeIter >
+    struct filtered_adjacency_iterator< Graph, Vertex, void, OutEdgeIter >
+    {
+        using type = void;
+    };
+
 } // namespace detail
 
 //===========================================================================
@@ -188,7 +204,9 @@ public:
     typedef typename detail::get_opt_member_degree_size_type< Traits >::type degree_size_type;
 
     // AdjacencyGraph requirements
-    typedef typename adjacency_iterator_generator< self, vertex_descriptor,
+    typedef typename detail::filtered_adjacency_iterator< self,
+        vertex_descriptor,
+        typename detail::get_opt_member_out_edge_iterator< Traits >::type,
         out_edge_iterator >::type adjacency_iterator;
 
     // BidirectionalGraph requirements
