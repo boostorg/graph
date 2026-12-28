@@ -115,17 +115,23 @@ void test_malformed_documents()
         BOOST_TEST_THROWS(boost::read_graphml(in, g, dp), boost::parse_error);
     }
 
-    // Excessively nested elements are rejected instead of recursing
-    // until the stack overflows.
-    std::string deep = "<graphml><graph edgedefault=\"directed\">";
-    for (int i = 0; i < 1000; ++i) deep += "<x>";
-    for (int i = 0; i < 1000; ++i) deep += "</x>";
-    deep += "</graph></graphml>";
+    // Element nesting is capped at 256 levels, counting <graphml> as
+    // level 1 and <graph> as level 2: 254 nested <x> elements reach the
+    // cap exactly and parse, one more level is rejected with parse_error
+    // instead of recursing until the stack overflows.
+    for (int nested = 254; nested <= 255; ++nested)
     {
+        std::string deep = "<graphml><graph edgedefault=\"directed\">";
+        for (int i = 0; i < nested; ++i) deep += "<x>";
+        for (int i = 0; i < nested; ++i) deep += "</x>";
+        deep += "</graph></graphml>";
         graph_t g;
         boost::dynamic_properties dp;
         std::istringstream in(deep);
-        BOOST_TEST_THROWS(boost::read_graphml(in, g, dp), boost::parse_error);
+        if (nested == 254)
+            BOOST_TEST_NO_THROW(boost::read_graphml(in, g, dp));
+        else
+            BOOST_TEST_THROWS(boost::read_graphml(in, g, dp), boost::parse_error);
     }
 
     // Well-formed XML whose root is not graphml has no graph to read.
