@@ -65,6 +65,7 @@ alias graph_test_regular :
     [ run dijkstra_no_color_map_compare.cpp : 10000 ]
     [ run disjoint_set_test.cpp ]
     [ run dominator_tree_test.cpp ]
+    [ run exception_test.cpp ]
 
     # Unused and deprecated.
     #[ run relaxed_heap_test.cpp : 5000 15000 ]
