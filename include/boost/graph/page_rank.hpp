@@ -58,7 +58,7 @@ namespace graph
                 rank_type u_rank_out
                     = damping * get(from_rank, u) / out_degree(u, g);
 
-                for(const auto v : boost::make_iterator_range(boost::adjacent_vertices(u, g))){
+                for(const auto v : boost::make_iterator_range(adjacent_vertices(u, g))){
                     put(to_rank, v, get(to_rank, v) + u_rank_out);
                 }
             }
@@ -75,7 +75,7 @@ namespace graph
             for(const auto v : boost::make_iterator_range(vertices(g)))
             {
                 typename property_traits< RankMap >::value_type rank(0);
-                for(const auto& e : boost::make_iterator_range(boost::in_edges(v, g)))
+                for(const auto& e : boost::make_iterator_range(in_edges(v, g)))
                 {
                     rank += get(from_rank, source(e, g))
                         / out_degree(source(e, g), g);
