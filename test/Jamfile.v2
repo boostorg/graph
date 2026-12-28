@@ -71,6 +71,7 @@ alias graph_test_regular :
 
     [ compile edge_list_cc.cpp ]
     [ compile filtered_graph_cc.cpp ]
+    [ run filtered_graph_adapted_test.cpp ]
     [ run filter_graph_vp_test.cpp ]
     [ run generator_test.cpp ]
     [ run graph.cpp : : : <define>TEST=1 : graph_1 ]
