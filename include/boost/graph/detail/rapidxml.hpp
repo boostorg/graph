@@ -2040,8 +2040,13 @@ namespace boost { namespace graph { namespace detail { namespace rapidxml
         
         // Parse element node
         template<int Flags>
-        xml_node<Ch> *parse_element(Ch *&text)
+        xml_node<Ch> *parse_element(Ch *&text, int depth = 0)
         {
+            // Bound element nesting, as the Graphviz parser in this
+            // library already does (max_subgraph_nesting_level), so a
+            // crafted document cannot overflow the stack by recursion.
+            if (depth > 256)
+                BOOST_GRAPH_DETAIL_RAPIDXML_PARSE_ERROR("element nesting too deep", text);
             // Create element node
             xml_node<Ch> *element = this->allocate_node(node_element);
 
@@ -2062,7 +2067,7 @@ namespace boost { namespace graph { namespace detail { namespace rapidxml
             if (*text == Ch('>'))
             {
                 ++text;
-                parse_node_contents<Flags>(text, element);
+                parse_node_contents<Flags>(text, element, depth);
             }
             else if (*text == Ch('/'))
             {
@@ -2084,7 +2089,7 @@ namespace boost { namespace graph { namespace detail { namespace rapidxml
 
         // Determine node type, and parse it
         template<int Flags>
-        xml_node<Ch> *parse_node(Ch *&text)
+        xml_node<Ch> *parse_node(Ch *&text, int depth = 0)
         {
             // Parse proper node type
             switch (text[0])
@@ -2093,7 +2098,7 @@ namespace boost { namespace graph { namespace detail { namespace rapidxml
             // <...
             default: 
                 // Parse and append element node
-                return parse_element<Flags>(text);
+                return parse_element<Flags>(text, depth);
 
             // <?...
             case Ch('?'): 
@@ -2173,7 +2178,7 @@ namespace boost { namespace graph { namespace detail { namespace rapidxml
 
         // Parse contents of the node - children, data etc.
         template<int Flags>
-        void parse_node_contents(Ch *&text, xml_node<Ch> *node)
+        void parse_node_contents(Ch *&text, xml_node<Ch> *node, int depth = 0)
         {
             // For all children and text
             while (true)
@@ -2224,7 +2229,7 @@ namespace boost { namespace graph { namespace detail { namespace rapidxml
                     {
                         // Child node
                         ++text;     // Skip '<'
-                        if (xml_node<Ch> *child = parse_node<Flags>(text))
+                        if (xml_node<Ch> *child = parse_node<Flags>(text, depth + 1))
                             node->append_node(child);
                     }
                     break;
