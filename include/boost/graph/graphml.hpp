@@ -40,8 +40,8 @@ struct BOOST_SYMBOL_VISIBLE parse_error : public graph_exception
         error = err;
         statement = "parse error: " + error;
     }
-    ~parse_error() throw() BOOST_OVERRIDE {}
-    const char* what() const throw() BOOST_OVERRIDE { return statement.c_str(); }
+    ~parse_error() throw() override {}
+    const char* what() const throw() override { return statement.c_str(); }
     std::string statement;
     std::string error;
 };
@@ -83,16 +83,16 @@ public:
     {
     }
 
-    bool is_directed() const BOOST_OVERRIDE
+    bool is_directed() const override
     {
         return is_convertible<
             typename graph_traits< MutableGraph >::directed_category,
             directed_tag >::value;
     }
 
-    any do_add_vertex() BOOST_OVERRIDE { return any(add_vertex(m_g)); }
+    any do_add_vertex() override { return any(add_vertex(m_g)); }
 
-    std::pair< any, bool > do_add_edge(any source, any target) BOOST_OVERRIDE
+    std::pair< any, bool > do_add_edge(any source, any target) override
     {
         std::pair< edge_descriptor, bool > retval
             = add_edge(any_cast< vertex_descriptor >(source),
@@ -101,7 +101,7 @@ public:
     }
 
     void set_graph_property(const std::string& name,
-        const std::string& value, const std::string& value_type) BOOST_OVERRIDE
+        const std::string& value, const std::string& value_type) override
     {
         bool type_found = false;
         try
@@ -123,7 +123,7 @@ public:
     }
 
     void set_vertex_property(const std::string& name, any vertex,
-        const std::string& value, const std::string& value_type) BOOST_OVERRIDE
+        const std::string& value, const std::string& value_type) override
     {
         bool type_found = false;
         try
@@ -146,7 +146,7 @@ public:
     }
 
     void set_edge_property(const std::string& name, any edge,
-        const std::string& value, const std::string& value_type) BOOST_OVERRIDE
+        const std::string& value, const std::string& value_type) override
     {
         bool type_found = false;
         try

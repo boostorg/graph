@@ -159,7 +159,6 @@ BGL has accumulated a wide vocabulary of `BOOST_*` macros from its pre-C++14 day
 | `BOOST_NO_STD_ALLOCATOR` | Remove |
 | `BOOST_NO_STD_ITERATOR_TRAITS` | Remove |
 | `BOOST_NO_TEMPLATED_ITERATOR_CONSTRUCTORS` | Remove |
-| `BOOST_OVERRIDE` | Possibly remove |
 | `BOOST_PARAMETER_KEYWORD` | Keep |
 | `BOOST_PARAMETER_NAME` | Keep |
 | `BOOST_PP_CAT` | Use if Boost.PP can't be replaced with variadics |

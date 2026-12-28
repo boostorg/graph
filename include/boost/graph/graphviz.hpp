@@ -701,8 +701,8 @@ struct BOOST_SYMBOL_VISIBLE bad_graphviz_syntax : public graph_exception
 {
     std::string errmsg;
     bad_graphviz_syntax(const std::string& errmsg) : errmsg(errmsg) {}
-    const char* what() const throw() BOOST_OVERRIDE { return errmsg.c_str(); }
-    ~bad_graphviz_syntax() throw() BOOST_OVERRIDE {}
+    const char* what() const throw() override { return errmsg.c_str(); }
+    ~bad_graphviz_syntax() throw() override {}
 };
 
 namespace detail
@@ -775,9 +775,9 @@ namespace detail
             {
             }
 
-            ~mutate_graph_impl() BOOST_OVERRIDE {}
+            ~mutate_graph_impl() override {}
 
-            bool is_directed() const BOOST_OVERRIDE
+            bool is_directed() const override
             {
                 return boost::is_convertible<
                     typename boost::graph_traits<
@@ -785,7 +785,7 @@ namespace detail
                     boost::directed_tag >::value;
             }
 
-            void do_add_vertex(const node_t& node) BOOST_OVERRIDE
+            void do_add_vertex(const node_t& node) override
             {
                 // Add the node to the graph.
                 bgl_vertex_t v = add_vertex(graph_);
@@ -799,7 +799,7 @@ namespace detail
             }
 
             void do_add_edge(const edge_t& edge, const node_t& source,
-                const node_t& target) BOOST_OVERRIDE
+                const node_t& target) override
             {
                 std::pair< bgl_edge_t, bool > result
                     = add_edge(bgl_nodes[source], bgl_nodes[target], graph_);
@@ -816,25 +816,25 @@ namespace detail
             }
 
             void set_node_property(const id_t& key, const node_t& node,
-                const id_t& value) BOOST_OVERRIDE
+                const id_t& value) override
             {
                 put(key, dp_, bgl_nodes[node], value);
             }
 
             void set_edge_property(const id_t& key, const edge_t& edge,
-                const id_t& value) BOOST_OVERRIDE
+                const id_t& value) override
             {
                 put(key, dp_, bgl_edges[edge], value);
             }
 
             void set_graph_property(const id_t& key,
-                const id_t& value) BOOST_OVERRIDE
+                const id_t& value) override
             {
                 /* RG: pointer to graph prevents copying */
                 put(key, dp_, &graph_, value);
             }
 
-            void finish_building_graph() BOOST_OVERRIDE {}
+            void finish_building_graph() override {}
 
         protected:
             MutableGraph& graph_;
@@ -871,9 +871,9 @@ namespace detail
             {
             }
 
-            ~mutate_graph_impl() BOOST_OVERRIDE {}
+            ~mutate_graph_impl() override {}
 
-            void finish_building_graph() BOOST_OVERRIDE
+            void finish_building_graph() override
             {
                 typedef compressed_sparse_row_graph< directedS, no_property,
                     bgl_edge_t, GraphProperty, Vertex, EdgeIndex >
@@ -904,14 +904,14 @@ namespace detail
                 }
             }
 
-            bool is_directed() const BOOST_OVERRIDE
+            bool is_directed() const override
             {
                 return boost::is_convertible<
                     typename boost::graph_traits< CSRGraph >::directed_category,
                     boost::directed_tag >::value;
             }
 
-            void do_add_vertex(const node_t& node) BOOST_OVERRIDE
+            void do_add_vertex(const node_t& node) override
             {
                 // Add the node to the graph.
                 bgl_vertex_t v = vertex_count++;
@@ -926,7 +926,7 @@ namespace detail
             }
 
             void do_add_edge(const edge_t& edge, const node_t& source,
-                const node_t& target) BOOST_OVERRIDE
+                const node_t& target) override
             {
                 bgl_edge_t result = edges_to_add.size();
                 edges_to_add.push_back(
@@ -935,21 +935,21 @@ namespace detail
             }
 
             void set_node_property(const id_t& key, const node_t& node,
-                const id_t& value) BOOST_OVERRIDE
+                const id_t& value) override
             {
                 vertex_props.push_back(
                     boost::make_tuple(key, bgl_nodes[node], value));
             }
 
             void set_edge_property(const id_t& key, const edge_t& edge,
-                const id_t& value) BOOST_OVERRIDE
+                const id_t& value) override
             {
                 edge_props.push_back(
                     boost::make_tuple(key, bgl_edges[edge], value));
             }
 
             void set_graph_property(const id_t& key,
-                const id_t& value) BOOST_OVERRIDE
+                const id_t& value) override
             {
                 /* RG: pointer to graph prevents copying */
                 put(key, dp_, &graph_, value);
