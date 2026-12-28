@@ -116,6 +116,18 @@ void write_graphml(std::ostream& out, const Graph& g,
 | Only needed if the graph has no built-in `vertex_index` property.
 |===
 
+== Boolean attributes
+
+`write_graphml` writes a `bool` property as `true` or `false`, the literals
+of the Java `boolean` type that GraphML attribute types are defined by.
+
+`read_graphml` accepts `true` and `false` in any letter case, as well as `1`
+and `0`. Any other text raises `parse_error`.
+
+NOTE: Earlier Boost releases wrote booleans as `1` and `0` and read nothing
+else. Their files still load, but they cannot read a boolean attribute
+written as `true` or `false`.
+
 == Throws
 
 [cols="1,3"]
