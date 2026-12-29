@@ -593,7 +593,7 @@ inline typename FloatTraits::value_type maximum_cycle_mean(const Graph& g,
 {
     typedef typename remove_const<
         typename property_traits< EdgeWeightMap >::value_type >::type Weight;
-    typename std::vector< Weight > ed_w2(boost::num_edges(g), 1);
+    typename std::vector< Weight > ed_w2(num_edges(g), 1);
     return maximum_cycle_ratio(
         g, vim, ewm, make_iterator_property_map(ed_w2.begin(), eim), pcc, ft);
 }
@@ -618,7 +618,7 @@ inline typename FloatTraits::value_type minimum_cycle_mean(const Graph& g,
 {
     typedef typename remove_const<
         typename property_traits< EdgeWeightMap >::value_type >::type Weight;
-    typename std::vector< Weight > ed_w2(boost::num_edges(g), 1);
+    typename std::vector< Weight > ed_w2(num_edges(g), 1);
     return minimum_cycle_ratio(
         g, vim, ewm, make_iterator_property_map(ed_w2.begin(), eim), pcc, ft);
 }
