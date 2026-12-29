@@ -7,7 +7,6 @@
 // accompanying file LICENSE_1_0.txt or copy at
 // http://www.boost.org/LICENSE_1_0.txt)
 //=======================================================================
-#include <boost/config.hpp>
 #include <iostream>
 
 #include <boost/graph/adjacency_list.hpp>
@@ -80,7 +79,6 @@ struct ordered_set_by_nameS
 {
 };
 
-#ifndef BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION
 namespace boost
 {
 template < class ValueType >
@@ -93,7 +91,6 @@ template <> struct parallel_edge_traits< ordered_set_by_nameS >
     using type = allow_parallel_edge_tag;
 };
 }
-#endif
 
 template < class Graph > struct get_edge_name
 {
@@ -110,9 +107,6 @@ template < class Graph > struct get_edge_name
 
 int main()
 {
-#ifdef BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION
-    std::cout << "This program requires partial specialization." << std::endl;
-#else
     using namespace boost;
     using EdgeProperty = property< edge_name_t, char >;
     using graph_type = adjacency_list< ordered_set_by_nameS, vecS,
@@ -158,6 +152,6 @@ int main()
         std::cout << std::endl;
     }
     std::cout << std::endl;
-#endif
+
     return 0;
 }
