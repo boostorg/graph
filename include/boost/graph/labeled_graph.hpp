@@ -278,7 +278,7 @@ namespace graph_detail
     {
         if (l < c.size())
         {
-            boost::remove_vertex(c[l], g);
+            remove_vertex(c[l], g);
             c.erase(c.begin() + l);
         }
     }
@@ -291,7 +291,7 @@ namespace graph_detail
         typename Container::iterator c_it = c.find(l);
         if (c_it != c.end())
         {
-            boost::remove_vertex(c_it->second, g);
+            remove_vertex(c_it->second, g);
             c.erase(c_it);
         }
     }
@@ -304,7 +304,7 @@ namespace graph_detail
         typename Container::iterator c_it = c.find(l);
         if (c_it != c.end())
         {
-            boost::remove_vertex(c_it->second, g);
+            remove_vertex(c_it->second, g);
             c.erase(c_it);
         }
     }
@@ -649,7 +649,10 @@ public:
     /** Remove the vertex with the given label. */
     void remove_vertex(Label const& l)
     {
-        return boost::remove_vertex(vertex(l), *_graph);
+        // The using-declaration keeps this member from hiding the free function,
+        // so that argument-dependent lookup still applies.
+        using boost::remove_vertex;
+        return remove_vertex(vertex(l), *_graph);
     }
 
     /** Return a descriptor for the given label. */

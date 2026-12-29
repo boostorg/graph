@@ -43,7 +43,7 @@ public:
 
     template < class N > friend Node parent(N n, const Tree& t)
     {
-        return boost::get(t.parent_pa(), n);
+        return get(t.parent_pa(), n);
     }
 
     Graph& _g;

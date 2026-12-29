@@ -195,14 +195,16 @@ void scale_graph(const Graph& g, PositionMap position, const Topology& topology,
     typename Topology::point_type upper_left,
     typename Topology::point_type lower_right)
 {
-    if (num_vertices(g) == 0)
+    // num_vertices also counts vertices hidden by a filtered_graph.
+    const auto vertex_range = vertices(g);
+    if (vertex_range.first == vertex_range.second)
         return;
 
     typedef typename Topology::point_type Point;
     typedef typename Topology::point_difference_type point_difference_type;
 
     // Find min/max ranges
-    Point min_point = get(position, *vertices(g).first), max_point = min_point;
+    Point min_point = get(position, *vertex_range.first), max_point = min_point;
     BGL_FORALL_VERTICES_T(v, g, Graph)
     {
         min_point = topology.pointwise_min(min_point, get(position, v));

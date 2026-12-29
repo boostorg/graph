@@ -8,9 +8,6 @@
 //=======================================================================
 #include <boost/graph/adjacency_list.hpp>
 
-#if !defined(BOOST_NO_TEMPLATE_PARTIAL_SPECIALIZATION) \
-    && !defined(BOOST_NO_STD_ALLOCATOR)
-
 template < class Allocator > struct list_with_allocatorS
 {
 };
@@ -45,8 +42,3 @@ int main(int, char*[])
     return 0;
 }
 
-#else
-
-int main(int, char*[]) { return 0; }
-
-#endif
