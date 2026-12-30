@@ -55,8 +55,8 @@ struct BOOST_SYMBOL_VISIBLE not_complete : public bad_graph
 
 struct BOOST_SYMBOL_VISIBLE graph_exception : public std::exception
 {
-    ~graph_exception() throw() BOOST_OVERRIDE {}
-    const char* what() const throw() BOOST_OVERRIDE = 0;
+    ~graph_exception() BOOST_OVERRIDE {}
+    const char* what() const noexcept BOOST_OVERRIDE = 0;
 };
 
 struct BOOST_SYMBOL_VISIBLE bad_parallel_edge : public graph_exception
@@ -69,8 +69,8 @@ struct BOOST_SYMBOL_VISIBLE bad_parallel_edge : public graph_exception
     {
     }
 
-    ~bad_parallel_edge() throw() BOOST_OVERRIDE {}
-    const char* what() const throw() BOOST_OVERRIDE
+    ~bad_parallel_edge() BOOST_OVERRIDE {}
+    const char* what() const noexcept BOOST_OVERRIDE
     {
         if (statement.empty())
             statement = std::string("Failed to add parallel edge: (") + from
@@ -82,8 +82,8 @@ struct BOOST_SYMBOL_VISIBLE bad_parallel_edge : public graph_exception
 
 struct BOOST_SYMBOL_VISIBLE directed_graph_error : public graph_exception
 {
-    ~directed_graph_error() throw() BOOST_OVERRIDE {}
-    const char* what() const throw() BOOST_OVERRIDE
+    ~directed_graph_error() BOOST_OVERRIDE {}
+    const char* what() const noexcept BOOST_OVERRIDE
     {
         return "read_graphviz: "
                "Tried to read a directed graph into an undirected graph.";
@@ -92,8 +92,8 @@ struct BOOST_SYMBOL_VISIBLE directed_graph_error : public graph_exception
 
 struct BOOST_SYMBOL_VISIBLE undirected_graph_error : public graph_exception
 {
-    ~undirected_graph_error() throw() BOOST_OVERRIDE {}
-    const char* what() const throw() BOOST_OVERRIDE
+    ~undirected_graph_error() BOOST_OVERRIDE {}
+    const char* what() const noexcept BOOST_OVERRIDE
     {
         return "read_graphviz: "
                "Tried to read an undirected graph into a directed graph.";
