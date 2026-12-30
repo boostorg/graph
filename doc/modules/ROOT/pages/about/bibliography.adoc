@@ -294,3 +294,15 @@ _International Journal for Numerical Methods in Engineering_, 23:239-251, 1986.
 * [[sloan89]]*[78]* S. W. Sloan.
 https://doi.org/10.1002/nme.1620281103[_A Fortran program for profile and wavefront reduction_].
 _International Journal for Numerical Methods in Engineering_, 28:2651-2679, 1989.
+
+* [[chiba-nishizeki85]]*[79]* N. Chiba and T. Nishizeki.
+https://doi.org/10.1137/0214017[_Arboricity and Subgraph Listing Algorithms_].
+_SIAM Journal on Computing_, 14(1):210-223, 1985.
+
+* [[ortmann-brandes14]]*[80]* M. Ortmann and U. Brandes.
+https://doi.org/10.1137/1.9781611973198.1[_Triangle Listing Algorithms: Back from the Diversion_].
+_Proceedings of the Sixteenth Workshop on Algorithm Engineering and Experiments (ALENEX)_, pages 1-8, 2014.
+
+* [[latapy08]]*[81]* M. Latapy.
+https://doi.org/10.1016/j.tcs.2008.07.017[_Main-memory triangle computations for very large (sparse (power-law)) graphs_].
+_Theoretical Computer Science_, 407(1-3):458-473, 2008.

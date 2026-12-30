@@ -95,6 +95,7 @@
 *** xref:algorithms/metrics/eccentricity.adoc[Eccentricity]
 *** xref:algorithms/metrics/geodesic_distance.adoc[Geodesic Distance]
 *** xref:algorithms/metrics/clustering_coefficient.adoc[Clustering Coefficient]
+*** xref:algorithms/metrics/triangle_count.adoc[Triangle Count]
 *** xref:algorithms/metrics/core_numbers.adoc[Core Numbers]
 *** xref:algorithms/metrics/profile.adoc[Profile]
 *** xref:algorithms/metrics/wavefront.adoc[Wavefront]

@@ -59,6 +59,11 @@ How important is a vertex?
 |===
 | Metric | What it measures
 
+| xref:algorithms/metrics/triangle_count.adoc[Triangle Count]
+| Number of triangles in the graph and through each vertex, with
+  enumeration of every triangle. The basis of clustering and transitivity
+  measures.
+
 | xref:algorithms/metrics/core_numbers.adoc[Core Numbers]
 | k-core decomposition: assigns each vertex the largest _k_ such that it
   belongs to a subgraph where every vertex has degree _&gt;= k_. Useful for
