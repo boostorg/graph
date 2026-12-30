@@ -30,6 +30,9 @@
 #include <boost/graph/visitors.hpp>
 #include <boost/graph/named_function_params.hpp>
 #include <boost/concept/assert.hpp>
+#include <functional>
+#include <limits>
+#include <type_traits>
 
 namespace boost
 {
@@ -88,6 +91,29 @@ bellman_visitor< Visitors > make_bellman_visitor(Visitors vis)
 }
 typedef bellman_visitor<> default_bellman_visitor;
 
+namespace detail
+{
+    // Custom combine or compare: no underflow check
+    template < class Combine, class Compare, class D, class W >
+    bool bellman_underflows(const Combine&, const Compare&, const D&, const W&)
+    {
+        return false;
+    }
+
+    // True if d + w is below lowest(), where closed_plus saturates
+    template < class D, class W >
+    typename std::enable_if< std::is_integral< D >::value
+             && std::is_signed< D >::value,
+             bool >::type
+    bellman_underflows(const closed_plus< D >& combine, const std::less< D >&,
+        const D& d, const W& w)
+    {
+        const D w_e = static_cast< D >(w);
+        return d != combine.inf && w_e != combine.inf && w_e < D(0)
+               && d < (std::numeric_limits< D >::lowest)() - w_e;
+    }
+}
+
 template < class EdgeListGraph, class Size, class WeightMap,
     class PredecessorMap, class DistanceMap, class BinaryFunction,
     class BinaryPredicate, class BellmanFordVisitor >
@@ -124,9 +150,17 @@ bool bellman_ford_shortest_paths(EdgeListGraph& g, Size N, WeightMap weight,
             break;
     }
 
+    typedef typename GTraits::directed_category DirCat;
+    bool is_undirected = std::is_same< DirCat, undirected_tag >::value;
+
     for (boost::tie(i, end) = edges(g); i != end; ++i)
         if (compare(combine(get(distance, source(*i, g)), get(weight, *i)),
-                get(distance, target(*i, g))))
+                get(distance, target(*i, g)))
+            || detail::bellman_underflows(combine, compare,
+                get(distance, source(*i, g)), get(weight, *i))
+            || (is_undirected
+                && detail::bellman_underflows(combine, compare,
+                    get(distance, target(*i, g)), get(weight, *i))))
         {
             v_ref.edge_not_minimized(*i, g);
             return false;

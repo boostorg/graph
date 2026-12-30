@@ -92,6 +92,44 @@ void test_closed_plus_saturates()
     BOOST_TEST_EQ(combine_unsigned(max_unsigned - 1u, 2u), max_unsigned);
 }
 
+// negative cycles must be found when distances saturate
+template < class Directed >
+bool run_two_vertices(int w, bool back_edge, std::vector< int >& distance)
+{
+    using graph_t = boost::adjacency_list< boost::vecS, boost::vecS, Directed,
+        boost::no_property, boost::property< boost::edge_weight_t, int > >;
+    graph_t g(2);
+    boost::add_edge(0, 1, w, g);
+    if (back_edge) boost::add_edge(1, 0, w, g);
+    std::vector< std::size_t > parent { 0, 1 };
+    auto index_map = boost::get(boost::vertex_index, g);
+    return boost::bellman_ford_shortest_paths(g, 2,
+        boost::get(boost::edge_weight, g),
+        boost::make_iterator_property_map(parent.begin(), index_map),
+        boost::make_iterator_property_map(distance.begin(), index_map),
+        boost::closed_plus< int >(), std::less< int >(),
+        boost::default_bellman_visitor());
+}
+
+void test_negative_cycle_with_overflow()
+{
+    auto const inf = (std::numeric_limits< int >::max)();
+    auto const lowest = (std::numeric_limits< int >::lowest)();
+    for (int w : { -1, -1000000000, lowest })
+    {
+        std::vector< int > d { 0, inf };
+        BOOST_TEST(!run_two_vertices< boost::directedS >(w, true, d));
+    }
+
+    std::vector< int > exact { 0, inf };
+    BOOST_TEST(run_two_vertices< boost::directedS >(lowest, false, exact));
+    BOOST_TEST_EQ(exact[1], lowest);
+
+    std::vector< int > undirected { 0, inf };
+    BOOST_TEST(
+        !run_two_vertices< boost::undirectedS >(-1000000000, false, undirected));
+}
+
 int main(int, char*[])
 {
     using namespace boost;
@@ -194,6 +232,7 @@ int main(int, char*[])
 
     test_stateful_visitor_with_ref();
     test_closed_plus_saturates();
+    test_negative_cycle_with_overflow();
 
     return boost::report_errors();
 }
