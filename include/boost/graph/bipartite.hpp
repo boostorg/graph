@@ -39,7 +39,7 @@ namespace detail
 
         bipartite_visitor_error(Vertex a, Vertex b) : witnesses(a, b) {}
 
-        const char* what() const throw() { return "Graph is not bipartite."; }
+        const char* what() const noexcept { return "Graph is not bipartite."; }
     };
 
     /**
