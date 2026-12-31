@@ -100,12 +100,15 @@ namespace detail
         return false;
     }
 
-    // True if d + w is below lowest(), where closed_plus saturates
-    template < class D, class W >
+    // True if d + w is below lowest(), where closed_plus saturates.
+    // Keep this condition in sync with closed_plus::add in relax.hpp.
+    template < class D, class Compare, class W >
     typename std::enable_if< std::is_integral< D >::value
-             && std::is_signed< D >::value,
-             bool >::type
-    bellman_underflows(const closed_plus< D >& combine, const std::less< D >&,
+            && std::is_signed< D >::value
+            && (std::is_same< Compare, std::less< D > >::value
+                || std::is_same< Compare, std::less<> >::value),
+        bool >::type
+    bellman_underflows(const closed_plus< D >& combine, const Compare&,
         const D& d, const W& w)
     {
         const D w_e = static_cast< D >(w);
@@ -150,17 +153,11 @@ bool bellman_ford_shortest_paths(EdgeListGraph& g, Size N, WeightMap weight,
             break;
     }
 
-    typedef typename GTraits::directed_category DirCat;
-    bool is_undirected = std::is_same< DirCat, undirected_tag >::value;
-
     for (boost::tie(i, end) = edges(g); i != end; ++i)
         if (compare(combine(get(distance, source(*i, g)), get(weight, *i)),
                 get(distance, target(*i, g)))
             || detail::bellman_underflows(combine, compare,
-                get(distance, source(*i, g)), get(weight, *i))
-            || (is_undirected
-                && detail::bellman_underflows(combine, compare,
-                    get(distance, target(*i, g)), get(weight, *i))))
+                get(distance, source(*i, g)), get(weight, *i)))
         {
             v_ref.edge_not_minimized(*i, g);
             return false;
