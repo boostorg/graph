@@ -30,6 +30,7 @@
 #include <boost/graph/adjacency_list.hpp>
 #include <boost/type_traits/same_traits.hpp>
 #include <boost/concept/assert.hpp>
+#include <limits>
 
 namespace boost
 {
@@ -119,7 +120,14 @@ bool johnson_all_pairs_shortest_paths(VertexAndEdgeListGraph& g1,
         {
             typename Traits2::vertex_descriptor a = source(*e, g2),
                                                 b = target(*e, g2);
-            put(w_hat, *e, combine((get(h, a) - get(h, b)), get(w, *e)));
+            DT new_weight = combine((get(h, a) - get(h, b)), get(w, *e));
+            // The new weight is nonnegative, but rounding errors may give a
+            // negative value, which dijkstra_shortest_paths rejects.
+            if (std::numeric_limits< DT >::is_specialized
+                && !std::numeric_limits< DT >::is_exact
+                && compare(new_weight, static_cast< DT >(zero)))
+                new_weight = zero;
+            put(w_hat, *e, new_weight);
         }
         for (boost::tie(u, u_end) = vertices(g2); u != u_end; ++u)
         {
