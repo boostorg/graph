@@ -242,6 +242,11 @@ _w(u,v) + d[u] < d[v]_. The algorithm loops over the edges in the graph
 one final time to check if all the edges were minimized, returning `true`
 if they were and returning `false` otherwise.
 
+For signed integer distances, `false` can also mean that a distance is
+below the lowest value of the type, even without a negative cycle. This
+check is only done when `combine` is `closed_plus` and `compare` is
+`std::less`.
+
 === Pseudo-Code
 
 [source,text]

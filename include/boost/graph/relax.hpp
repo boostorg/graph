@@ -44,6 +44,7 @@ private:
     }
 
     // Saturate at the type's limits, not at inf, to avoid signed overflow.
+    // detail::bellman_underflows repeats the lower limit check.
     T add(const T& a, const T& b, ::std::true_type) const
     {
         if (b > static_cast< T >(0) && a > (::std::numeric_limits< T >::max)() - b)
