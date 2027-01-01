@@ -100,9 +100,9 @@ bool run_overflow_case(std::size_t n,
     const std::vector< int >& weight_list, std::vector< int >& distance,
     Compare compare)
 {
-    using graph_t = boost::adjacency_list< boost::vecS, boost::vecS,
-        boost::directedS, boost::no_property,
-        boost::property< boost::edge_weight_t, int > >;
+    using graph_t
+        = boost::adjacency_list< boost::vecS, boost::vecS, boost::directedS,
+            boost::no_property, boost::property< boost::edge_weight_t, int > >;
     graph_t g(n);
     for (std::size_t i = 0; i < edge_list.size(); ++i)
     {
@@ -112,9 +112,11 @@ bool run_overflow_case(std::size_t n,
     std::vector< std::size_t > parent(n, 0);
     auto index_map = boost::get(boost::vertex_index, g);
     auto weight_map = boost::get(boost::edge_weight, g);
-    auto pred_map = boost::make_iterator_property_map(parent.begin(), index_map);
-    auto dist_map = boost::make_iterator_property_map(distance.begin(), index_map);
-    boost::closed_plus<int> plus;
+    auto pred_map
+        = boost::make_iterator_property_map(parent.begin(), index_map);
+    auto dist_map
+        = boost::make_iterator_property_map(distance.begin(), index_map);
+    boost::closed_plus< int > plus;
     boost::default_bellman_visitor vis;
     return boost::bellman_ford_shortest_paths(
         g, n, weight_map, pred_map, dist_map, plus, compare, vis);
@@ -134,14 +136,19 @@ void test_negative_cycle_with_overflow(Compare compare)
 
     // a real shortest path of exactly lowest is not a cycle
     std::vector< int > exact { 0, inf };
-    BOOST_TEST(
-        run_overflow_case(2, { { 0, 1 } }, { lowest }, exact, compare));
+    BOOST_TEST(run_overflow_case(2, { { 0, 1 } }, { lowest }, exact, compare));
     BOOST_TEST_EQ(exact[1], lowest);
 
     // no cycle, but the distance to vertex 2 is below lowest
     std::vector< int > below { 0, inf, inf };
     BOOST_TEST(!run_overflow_case(
         3, { { 0, 1 }, { 1, 2 } }, { lowest, -1 }, below, compare));
+
+    // edges that must not be reported: positive weight, unreached source,
+    // infinite weight
+    std::vector< int > skipped { 0, inf, inf, inf };
+    BOOST_TEST(run_overflow_case(
+        4, { { 0, 1 }, { 2, 3 }, { 0, 3 } }, { 1, -1, inf }, skipped, compare));
 }
 
 int main(int, char*[])
@@ -246,7 +253,7 @@ int main(int, char*[])
 
     test_stateful_visitor_with_ref();
     test_closed_plus_saturates();
-    test_negative_cycle_with_overflow(std::less<int>());
+    test_negative_cycle_with_overflow(std::less< int >());
     test_negative_cycle_with_overflow(std::less<>());
 
     return boost::report_errors();

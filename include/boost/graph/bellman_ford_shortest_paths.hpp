@@ -108,12 +108,12 @@ namespace detail
             && (std::is_same< Compare, std::less< D > >::value
                 || std::is_same< Compare, std::less<> >::value),
         bool >::type
-    bellman_underflows(const closed_plus< D >& combine, const Compare&,
-        const D& d, const W& w)
+    bellman_underflows(
+        const closed_plus< D >& combine, const Compare&, const D& d, const W& w)
     {
         const D w_e = static_cast< D >(w);
         return d != combine.inf && w_e != combine.inf && w_e < D(0)
-               && d < (std::numeric_limits< D >::lowest)() - w_e;
+            && d < (std::numeric_limits< D >::lowest)() - w_e;
     }
 }
 
