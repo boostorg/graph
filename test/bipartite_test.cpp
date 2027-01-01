@@ -113,6 +113,15 @@ void check_bipartite(const Graph& g, IndexMap index_map, bool is_bipartite)
     }
 }
 
+// Both algorithms catch the visitor error without reading its message.
+template < typename Vertex > void check_visitor_error()
+{
+    const boost::detail::bipartite_visitor_error< Vertex > error(
+        Vertex{}, Vertex{});
+    BOOST_TEST(noexcept(error.what()));
+    BOOST_TEST(error.what()[0] != '\0');
+}
+
 int main()
 {
     typedef boost::adjacency_list< boost::vecS, boost::vecS,
@@ -208,6 +217,9 @@ int main()
 
     BOOST_TEST(is_bipartite(bipartite_vector_graph));
     BOOST_TEST(!is_bipartite(non_bipartite_vector_graph));
+
+    check_visitor_error< vector_graph_t::vertex_descriptor >();
+    check_visitor_error< list_graph_t::vertex_descriptor >();
 
     return boost::report_errors();
 }
