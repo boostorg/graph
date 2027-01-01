@@ -43,8 +43,8 @@ xref:concepts/graph_concepts.adoc[Graph Concepts]).
 
 | xref:algorithms/metrics/metrics_overview.adoc[Graph Metrics]
 | PageRank, Brandes betweenness, degree / closeness / eccentricity,
-  geodesic distance, clustering coefficient, core numbers, profile,
-  wavefront, bandwidth.
+  geodesic distance, clustering coefficient, triangle count, core numbers,
+  profile, wavefront, bandwidth.
 
 | xref:algorithms/isomorphism/isomorphism_overview.adoc[Graph Isomorphism]
 | General isomorphism, VF2 subgraph isomorphism, McGregor common

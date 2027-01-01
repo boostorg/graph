@@ -1,0 +1,330 @@
+[#sec:triangle-count]
+= Triangle Count
+
+Counts or enumerates the triangles of an undirected graph, without allocating memory.
+
+*Complexity:* at most _O(V + E^1.5^)_ by marking, see each overload +
+*Defined in:* `<boost/graph/triangle_count.hpp>`
+
+== Description
+
+A triangle is a set of three vertices that are pairwise adjacent. Triangle
+counts underlie the clustering coefficient, transitivity and many measures
+of how tightly knit a network is.
+
+The `triangle_count()` function returns the number of triangles of a graph,
+each counted once. The `for_each_triangle()` function calls a user-supplied
+function once for every triangle. Neither allocates memory.
+
+Both come in two forms, chosen by what the caller supplies:
+
+* *Marking* takes one flag per vertex as working storage and accepts any
+  undirected graph without parallel edges.
+* *Sorted orientation* takes the `sorted_orientation` tag and no working
+  storage. It requires a graph that already stores each edge once, from its
+  lower to its higher vertex index, with sorted adjacency lists.
+
+Use marking when the graph is an ordinary undirected graph, or a directed
+graph holding both arcs of every edge. Use sorted orientation when the graph
+can be built in the required form, typically a
+xref:graph_classes/compressed_sparse_row.adoc[`compressed_sparse_row_graph`]
+constructed with `edges_are_sorted`.
+
+== Overloads
+
+[#triangle-count-marking]
+=== (1) Marking
+
+[source,cpp]
+----
+namespace boost::graph {
+template <class Graph, class VertexIndexMap, class MarkMap>
+std::uint64_t triangle_count(
+    const Graph& g,
+    VertexIndexMap index_map,
+    MarkMap mark_map);
+}
+----
+
+Returns the number of triangles of `g`.
+
+The vertices are ordered by (degree, index). For every vertex `u` the
+algorithm marks the neighbours of `u` that precede it. Then it takes each
+marked neighbour `v` in turn, unmarks it, and counts the neighbours of `v`
+that are still marked. A triangle is found exactly once, from its last vertex
+in that order. The adjacency lists need not be sorted.
+
+This is procedure K3 of Chiba and Nishizeki
+[xref:about/bibliography.adoc#chiba-nishizeki85[79]]. K3 deletes each vertex
+from the graph once it is processed. Here the vertex order plays that role
+and the graph is left unchanged, as proposed by Ortmann and Brandes
+[xref:about/bibliography.adoc#ortmann-brandes14[80]].
+
+*Complexity:* _O(V + sum over edges of min(degree(u), degree(v)))_, because
+the only scan away from `u` is over `v`, the lower-degree end of the edge
+`{u, v}`. This is _O(E * arboricity)_ and at most _O(E^1.5^)_
+[xref:about/bibliography.adoc#chiba-nishizeki85[79]]. It does not depend on
+how the vertices are numbered.
+
+*Precondition:* `g` has no parallel edges. A parallel edge can make a
+triangle through it count more than once. `adjacency_list` with a `vecS` or
+`listS` edge container accepts parallel edges. Use `setS`, or remove
+duplicates when building the graph. The precondition is not verified.
+
+[cols="1,2,5"]
+|===
+| Direction | Parameter | Description
+
+| IN
+| `const Graph& g`
+| Either an undirected graph, or a directed graph holding both arcs of
+  every edge. Self-loops are ignored. The graph type must be a model of
+  xref:concepts/VertexListGraph.adoc[Vertex List Graph],
+  xref:concepts/IncidenceGraph.adoc[Incidence Graph] and
+  xref:concepts/AdjacencyGraph.adoc[Adjacency Graph].
+
+| IN
+| `VertexIndexMap index_map`
+| This maps each vertex to a distinct integer. It only breaks ties between
+  vertices of equal degree. `VertexIndexMap` must be a model of
+  link:../../property_map/doc/ReadablePropertyMap.html[Readable Property Map].
+  The key type must be the graph's vertex descriptor type.
+
+| UTIL
+| `MarkMap mark_map`
+| Working storage of one flag per vertex. Its initial content is ignored
+  and all flags are `false` on return. `MarkMap` must be a model of
+  link:../../property_map/doc/ReadWritePropertyMap.html[Read/Write Property Map].
+  The key type must be the graph's vertex descriptor type. The value type
+  must be convertible to and from `bool`, such as `unsigned char` or the
+  elements of `std::vector<bool>`.
+
+|===
+
+==== Example
+
+[source,cpp]
+----
+include::example$algorithms/metrics/triangle_count.cpp[]
+----
+
+[,text]
+----
+include::example$algorithms/metrics/triangle_count.txt[]
+----
+
+'''
+
+=== (2) Marking, with a count per vertex
+
+[source,cpp]
+----
+namespace boost::graph {
+template <class Graph, class VertexIndexMap, class MarkMap, class CountMap>
+std::uint64_t triangle_count(
+    const Graph& g,
+    VertexIndexMap index_map,
+    MarkMap mark_map,
+    CountMap count_map);
+}
+----
+
+Returns the number of triangles of `g` and also records the number of
+triangles each vertex belongs to. The values written to `count_map` sum to
+three times the result.
+
+*Complexity:* as for <<triangle-count-marking,(1)>>.
+
+*Precondition:* `g` has no parallel edges, as for
+<<triangle-count-marking,(1)>>.
+
+[cols="1,2,5"]
+|===
+| Direction | Parameter | Description
+
+| OUT
+| `CountMap count_map`
+| The number of triangles each vertex belongs to. `CountMap` must be a
+  model of
+  link:../../property_map/doc/ReadWritePropertyMap.html[Read/Write Property Map].
+  The key type must be the graph's vertex descriptor type. The value type
+  must be an integer type.
+
+|===
+
+'''
+
+[#triangle-count-sorted-orientation]
+=== (3) Sorted orientation
+
+[source,cpp]
+----
+namespace boost::graph {
+enum sorted_orientation_t { sorted_orientation };
+
+template <class Graph, class VertexIndexMap>
+std::uint64_t triangle_count(
+    const Graph& dag,
+    VertexIndexMap index_map,
+    sorted_orientation_t);
+}
+----
+
+Returns the number of triangles of a graph stored as a _sorted upper
+triangle_: each edge once, as an arc from its lower to its higher vertex
+index, with every adjacency list sorted by vertex index.
+
+For every arc `(u, v)` the algorithm merges the out-neighbours of `u` that
+follow `v` with the out-neighbours of `v`. A triangle `a < b < c` is found
+exactly once, on the arc `(a, b)`.
+
+This is the merge of sorted adjacency lists used by the edge-iterator and
+compact-forward algorithms described by Latapy
+[xref:about/bibliography.adoc#latapy08[81]]. Compact-forward numbers the
+vertices by degree itself. Here the numbering is left to the caller.
+
+*Complexity:* _O(V + sum over arcs (u, v) of out_degree(u) + out_degree(v))_,
+which depends on how the vertices are numbered:
+
+* When vertices are numbered by increasing degree before the graph is
+  built, it equals the complexity of <<triangle-count-marking,(1)>>.
+* With an arbitrary numbering it can reach _O(E * maximum degree)_. This
+  matters on graphs with a few very high-degree vertices, such as social
+  and web graphs.
+
+*Precondition:* `dag` is a sorted upper triangle. A graph that holds both
+arcs of an edge, an arc towards a lower index, an unsorted adjacency list or
+a self-loop gives a wrong count. The precondition is verified with
+`BOOST_ASSERT`, so only when assertions are enabled.
+
+[cols="1,2,5"]
+|===
+| Direction | Parameter | Description
+
+| IN
+| `const Graph& dag`
+| A directed graph that stores each edge of the underlying undirected graph
+  once. The graph type must be a model of
+  xref:concepts/VertexListGraph.adoc[Vertex List Graph] and
+  xref:concepts/AdjacencyGraph.adoc[Adjacency Graph].
+
+| IN
+| `VertexIndexMap index_map`
+| This maps each vertex to a distinct integer: the order the graph is
+  sorted by. `VertexIndexMap` must be a model of
+  link:../../property_map/doc/ReadablePropertyMap.html[Readable Property Map].
+  The key type must be the graph's vertex descriptor type.
+
+| IN
+| `sorted_orientation_t`
+| Pass `sorted_orientation`. It states that `dag` is a sorted upper
+  triangle, in the same way that `edges_are_sorted` states a property of
+  the input of
+  xref:graph_classes/compressed_sparse_row.adoc[`compressed_sparse_row_graph`].
+
+|===
+
+==== Example
+
+[source,cpp]
+----
+include::example$algorithms/metrics/triangle_count_sorted_orientation.cpp[]
+----
+
+[,text]
+----
+include::example$algorithms/metrics/triangle_count_sorted_orientation.txt[]
+----
+
+'''
+
+=== (4) Sorted orientation, two arguments overload
+
+[source,cpp]
+----
+namespace boost::graph {
+template <class Graph>
+std::uint64_t triangle_count(const Graph& dag, sorted_orientation_t);
+}
+----
+
+The index map is usually the graph's own, so this form defaults it to
+`get(vertex_index, dag)`.
+
+*Complexity:* as for <<triangle-count-sorted-orientation,(3)>>.
+
+*Precondition:* `dag` is a sorted upper triangle, as for
+<<triangle-count-sorted-orientation,(3)>>.
+
+'''
+
+=== (5) Enumeration by marking
+
+[source,cpp]
+----
+namespace boost::graph {
+template <class Graph, class VertexIndexMap, class MarkMap, class OnTriangle>
+void for_each_triangle(
+    const Graph& g,
+    VertexIndexMap index_map,
+    MarkMap mark_map,
+    OnTriangle f);
+}
+----
+
+Calls `f(u, v, w)` once for every triangle `{u, v, w}` of `g`. The order of
+the three vertices within a call is unspecified. If `f` throws, the
+exception propagates and all flags of `mark_map` are `false`.
+
+*Complexity:* as for <<triangle-count-marking,(1)>>, plus the calls to `f`.
+
+*Precondition:* `g` has no parallel edges, as for
+<<triangle-count-marking,(1)>>.
+
+[cols="1,2,5"]
+|===
+| Direction | Parameter | Description
+
+| IN
+| `OnTriangle f`
+| A function object callable with three vertex descriptors. It is passed by
+  value.
+
+|===
+
+'''
+
+=== (6) Enumeration by sorted orientation
+
+[source,cpp]
+----
+namespace boost::graph {
+template <class Graph, class VertexIndexMap, class OnTriangle>
+void for_each_triangle(
+    const Graph& dag,
+    VertexIndexMap index_map,
+    sorted_orientation_t,
+    OnTriangle f);
+}
+----
+
+Calls `f(u, v, w)` once for every triangle of a graph stored as a sorted
+upper triangle. The three vertices are passed in increasing index order.
+
+*Complexity:* as for <<triangle-count-sorted-orientation,(3)>>, plus the
+calls to `f`.
+
+*Precondition:* `dag` is a sorted upper triangle, as for
+<<triangle-count-sorted-orientation,(3)>>. When assertions are enabled, a
+violation is reported before `f` is first called.
+
+== See also
+
+xref:algorithms/metrics/clustering_coefficient.adoc[Clustering Coefficient]
+provides `num_triangles_on_vertex()` for a single vertex.
+
+== References
+
+* N. Chiba and T. Nishizeki (1985). "https://doi.org/10.1137/0214017[Arboricity and Subgraph Listing Algorithms]". _SIAM Journal on Computing_, 14(1):210-223.
+* M. Ortmann and U. Brandes (2014). "https://doi.org/10.1137/1.9781611973198.1[Triangle Listing Algorithms: Back from the Diversion]". _Proceedings of the Sixteenth Workshop on Algorithm Engineering and Experiments (ALENEX)_, pages 1-8.
+* M. Latapy (2008). "https://doi.org/10.1016/j.tcs.2008.07.017[Main-memory triangle computations for very large (sparse (power-law)) graphs]". _Theoretical Computer Science_, 407(1-3):458-473.
