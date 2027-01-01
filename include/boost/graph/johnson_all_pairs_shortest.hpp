@@ -123,8 +123,9 @@ bool johnson_all_pairs_shortest_paths(VertexAndEdgeListGraph& g1,
             DT new_weight = combine((get(h, a) - get(h, b)), get(w, *e));
             // The new weight is nonnegative, but rounding errors may give a
             // negative value, which dijkstra_shortest_paths rejects.
-            if (!std::numeric_limits< DT >::is_exact
-                && compare(new_weight, zero))
+            if (std::numeric_limits< DT >::is_specialized
+                && !std::numeric_limits< DT >::is_exact
+                && compare(new_weight, static_cast< DT >(zero)))
                 new_weight = zero;
             put(w_hat, *e, new_weight);
         }
